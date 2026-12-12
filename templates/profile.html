@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile | PrivShare{% endblock %}
+{% block heading %}My Profile &amp; Security{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+    <div class="card">
+        <h3>Identity &amp; Attributes</h3>
+        <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" value="{{ user.full_name or user.username }}" readonly>
+        </div>
+        <div class="form-group">
+            <label>College Email</label>
+            <input type="text" value="{{ user.email or '—' }}" readonly>
+            <div style="margin-top: 6px;">
+                {% if user.is_verified %}
+                <span class="badge badge-success">✓ Email Verified</span>
+                {% else %}
+                <span class="badge badge-warning">Pending Verification</span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Organization</label>
+                <input type="text" value="{{ user.organization|upper }}" readonly>
+            </div>
+            <div class="form-group">
+                <label>Department</label>
+                <input type="text" value="{{ user.department|upper }}" readonly>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Role</label>
+                <input type="text" value="{{ user.role|title }}" readonly>
+            </div>
+            <div class="form-group">
+                <label>Designation</label>
+                <input type="text" value="{{ user.designation or '—' }}" readonly>
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Active CP-ABE Attributes</label>
+            <div class="attr-list">
+                {% for attr in attributes %}
+                <span class="attr-pill">{{ attr }}</span>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="info-box">
+            Attributes are managed by administrators to prevent privilege escalation.
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Change Password</h3>
+        <p style="margin-bottom: 16px;">Use at least 8 characters with uppercase, lowercase, and a number.</p>
+        <form method="POST" action="{{ url_for('auth.change_password') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label for="curPw">Current Password</label>
+                <div class="input-with-toggle">
+                    <input id="curPw" type="password" name="current_password" required>
+                    <button type="button" class="toggle-pw-btn" data-toggle-password="curPw">Show</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="newPw">New Password</label>
+                <div class="input-with-toggle">
+                    <input id="newPw" type="password" name="new_password" minlength="8" required>
+                    <button type="button" class="toggle-pw-btn" data-toggle-password="newPw">Show</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="confPw">Confirm New Password</label>
+                <div class="input-with-toggle">
+                    <input id="confPw" type="password" name="confirm_password" minlength="8" required>
+                    <button type="button" class="toggle-pw-btn" data-toggle-password="confPw">Show</button>
+                </div>
+            </div>
+            <button type="submit" class="btn">Update Password</button>
+        </form>
+    </div>
+</div>
+
+<h3 class="section-title">Your Recent Account Activity</h3>
+<div class="table-wrap">
+    {% if recent_activity %}
+    <table>
+        <thead>
+            <tr>
+                <th>Action</th>
+                <th>Document</th>
+                <th>Status</th>
+                <th>Details</th>
+                <th>Timestamp</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in recent_activity %}
+            <tr>
+                <td class="mono">{{ log.action }}</td>
+                <td>{{ log.filename or '—' }}</td>
+                <td><span class="badge {{ 'badge-success' if log.status == 'SUCCESS' else 'badge-danger' }}">{{ log.status }}</span></td>
+                <td>{{ log.details or '—' }}</td>
+                <td>{{ log.timestamp }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state"><p>No recent activity.</p></div>
+    {% endif %}
+</div>
+{% endblock %}

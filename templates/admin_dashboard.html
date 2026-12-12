@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard | PrivShare{% endblock %}
+{% block heading %}Administration &amp; Security Audit{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>PrivShare Governance Console</h1>
+    <p>Assign verified CP-ABE attributes, manage user accounts, review access requests, and inspect immutable security audit logs.</p>
+</section>
+
+<div class="grid-4">
+    <div class="card">
+        <h3>Total Users</h3>
+        <div class="stat">{{ stats.total_users }}</div>
+        <p>{{ stats.verified_users }} verified &bull; {{ stats.active_users }} active</p>
+    </div>
+    <div class="card">
+        <h3>Encrypted Documents</h3>
+        <div class="stat">{{ stats.total_documents }}</div>
+        <p>Protected with BSW07 + AES-256-GCM</p>
+    </div>
+    <div class="card">
+        <h3>Pending Requests</h3>
+        <div class="stat">{{ stats.pending_requests }}</div>
+        <p>Awaiting review</p>
+    </div>
+    <div class="card">
+        <h3>Denied / Blocked Events</h3>
+        <div class="stat" style="color: var(--danger);">{{ stats.denied_events }}</div>
+        <p>Recorded security rejections</p>
+    </div>
+</div>
+
+<h3 class="section-title">User &amp; CP-ABE Attribute Management</h3>
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>User</th>
+                <th>Status</th>
+                <th>Assign Role / Org / Dept / Designation</th>
+                <th>Account Controls</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in users %}
+            <tr>
+                <td>
+                    <strong>{{ u.full_name or u.username }}</strong><br>
+                    <span class="mono">{{ u.email or u.username }}</span><br>
+                    <div class="attr-list" style="margin-top: 6px;">
+                        {% for attr in u.attributes %}
+                        <span class="attr-pill">{{ attr }}</span>
+                        {% endfor %}
+                    </div>
+                </td>
+                <td>
+                    {% if u.is_active %}
+                    <span class="badge badge-success">Active</span>
+                    {% else %}
+                    <span class="badge badge-danger">Disabled</span>
+                    {% endif %}
+                    <br>
+                    {% if u.is_verified %}
+                    <span class="badge badge-info" style="margin-top: 4px;">Verified</span>
+                    {% else %}
+                    <span class="badge badge-warning" style="margin-top: 4px;">Unverified</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <form method="POST" action="{{ url_for('admin.update_user_attributes', target_user_id=u.id) }}" class="inline-edit-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <select name="role" aria-label="Role">
+                            {% for r in allowed_roles %}
+                            <option value="{{ r }}" {{ 'selected' if u.role == r else '' }}>{{ r|title }}</option>
+                            {% endfor %}
+                        </select>
+                        <input type="text" name="organization" value="{{ u.organization }}" placeholder="Org" required>
+                        <input type="text" name="department" value="{{ u.department }}" placeholder="Dept" required>
+                        <input type="text" name="designation" value="{{ u.designation }}" placeholder="Designation (e.g. HOD)">
+                        <button type="submit" class="btn btn-sm">Save &amp; Regen Key</button>
+                    </form>
+                </td>
+                <td>
+                    <div class="btn-group">
+                        {% if not u.is_verified %}
+                        <form method="POST" action="{{ url_for('admin.verify_user_manual', target_user_id=u.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-success">Verify</button>
+                        </form>
+                        {% endif %}
+                        {% if u.id != user.id %}
+                        <form method="POST" action="{{ url_for('admin.toggle_user_status', target_user_id=u.id) }}" data-confirm="Change active status for {{ u.email or u.username }}?">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm {{ 'btn-danger' if u.is_active else 'btn-light' }}">
+                                {{ 'Deactivate' if u.is_active else 'Activate' }}
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<h3 class="section-title">Access Requests</h3>
+<div class="table-wrap">
+    {% if access_requests %}
+    <table>
+        <thead>
+            <tr>
+                <th>Requester</th>
+                <th>Document &amp; Policy</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th>Review</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ar in access_requests %}
+            <tr>
+                <td>
+                    {{ ar.requester_name }}<br>
+                    <span class="mono">{{ ar.requester_email }}</span><br>
+                    <span style="font-size: 12px; color: var(--muted);">{{ ar.requester_role|title }} &bull; {{ ar.requester_org }}/{{ ar.requester_dept }}</span>
+                </td>
+                <td>
+                    <strong>{{ ar.filename }}</strong><br>
+                    <span class="policy-code">{{ ar.access_policy }}</span>
+                </td>
+                <td>{{ ar.reason }}</td>
+                <td>
+                    <span class="badge {{ 'badge-success' if ar.status == 'approved' else ('badge-danger' if ar.status == 'rejected' else 'badge-warning') }}">
+                        {{ ar.status|upper }}
+                    </span>
+                </td>
+                <td>
+                    {% if ar.status == 'pending' %}
+                    <div class="btn-group">
+                        <form method="POST" action="{{ url_for('admin.review_access_request', req_id=ar.id, decision='approved') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                        </form>
+                        <form method="POST" action="{{ url_for('admin.review_access_request', req_id=ar.id, decision='rejected') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-danger">Reject</button>
+                        </form>
+                    </div>
+                    {% else %}
+                    <span style="color: var(--muted);">{{ ar.reviewed_at or 'Done' }}</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state"><p>No access requests submitted.</p></div>
+    {% endif %}
+</div>
+
+<div class="section-title">
+    <span>Security Audit Logs</span>
+    <form method="GET" action="{{ url_for('admin.dashboard') }}" class="btn-group">
+        <select name="action" style="padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 12px;">
+            <option value="">All Actions</option>
+            {% for act in distinct_actions %}
+            <option value="{{ act }}" {{ 'selected' if action_filter == act else '' }}>{{ act }}</option>
+            {% endfor %}
+        </select>
+        <select name="status" style="padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 12px;">
+            <option value="">All Statuses</option>
+            <option value="SUCCESS" {{ 'selected' if status_filter == 'SUCCESS' else '' }}>SUCCESS</option>
+            <option value="DENIED" {{ 'selected' if status_filter == 'DENIED' else '' }}>DENIED</option>
+            <option value="FAILURE" {{ 'selected' if status_filter == 'FAILURE' else '' }}>FAILURE</option>
+        </select>
+        <button type="submit" class="btn btn-sm btn-outline">Filter</button>
+    </form>
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>User</th>
+                <th>Action</th>
+                <th>Document / Target</th>
+                <th>Status</th>
+                <th>IP</th>
+                <th>Details</th>
+                <th>Timestamp</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr>
+                <td class="mono">#{{ log.id }}</td>
+                <td>{{ log.email or log.username or 'Anonymous' }}</td>
+                <td class="mono">{{ log.action }}</td>
+                <td>{{ log.filename or ('doc#' ~ log.document_id if log.document_id else '—') }}</td>
+                <td>
+                    <span class="badge {{ 'badge-success' if log.status == 'SUCCESS' else ('badge-danger' if log.status in ['DENIED', 'FAILURE'] else 'badge-info') }}">
+                        {{ log.status }}
+                    </span>
+                </td>
+                <td class="mono">{{ log.ip_address or '—' }}</td>
+                <td>{{ log.details or '—' }}</td>
+                <td>{{ log.timestamp }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8">No audit logs match the selected filter.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

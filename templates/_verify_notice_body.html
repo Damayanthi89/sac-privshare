@@ -1,0 +1,24 @@
+        {% if error %}
+        <div class="alert alert-danger">{{ error }}</div>
+        {% endif %}
+
+        {% if dev_verify_url %}
+        <div class="info-box">
+            <strong>Development Mode Active (MAIL_DEV_MODE=true)</strong><br>
+            SMTP delivery is simulated locally. Click the single-use verification link below to verify your email:<br><br>
+            <a href="{{ dev_verify_url }}" class="btn btn-sm btn-success">Verify Email Now</a>
+        </div>
+        {% elif pending_email %}
+        <div class="info-box">
+            A verification link has been prepared for <strong>{{ pending_email }}</strong>. Links expire automatically and can only be used once.
+        </div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('auth.resend_verification') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label for="resendEmail">Resend Verification Link</label>
+                <input id="resendEmail" type="email" name="email" value="{{ pending_email or '' }}" placeholder="Enter your registered college email" required>
+            </div>
+            <button type="submit" class="btn auth-button">Resend Verification Email</button>
+        </form>

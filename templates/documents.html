@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}My Documents | PrivShare{% endblock %}
+{% block heading %}My Documents{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>Owned Encrypted Documents</h1>
+    <p>Inspect encryption metadata, access policies, and download or permanently delete documents you own.</p>
+    {% if user.role in ['faculty', 'admin'] %}
+    <div class="hero-actions">
+        <a href="{{ url_for('documents.upload_file') }}" class="btn btn-light">+ Upload Document</a>
+    </div>
+    {% endif %}
+</section>
+
+<div class="table-wrap">
+    {% if documents %}
+    <table>
+        <thead>
+            <tr>
+                <th>Document</th>
+                <th>Size / Type</th>
+                <th>Owner</th>
+                <th>Access Policy</th>
+                <th>Visibility</th>
+                <th>Uploaded</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for doc in documents %}
+            <tr>
+                <td>
+                    <strong>{{ doc.filename }}</strong><br>
+                    <span class="badge badge-success">{{ doc.status|upper }}</span>
+                </td>
+                <td>
+                    {{ (doc.file_size / 1024)|round(1) }} KB<br>
+                    <span class="mono" style="color: var(--muted);">{{ doc.content_type }}</span>
+                </td>
+                <td>{{ doc.owner_name or doc.owner_username }}</td>
+                <td><span class="policy-code">{{ doc.access_policy }}</span></td>
+                <td>
+                    {% if doc.is_private %}
+                    <span class="badge badge-warning">Private</span>
+                    {% else %}
+                    <span class="badge badge-info">Shared via Policy</span>
+                    {% endif %}
+                </td>
+                <td>{{ doc.uploaded_at }}</td>
+                <td>
+                    <div class="btn-group">
+                        <a href="{{ url_for('documents.document_detail', doc_id=doc.id) }}" class="btn btn-sm btn-outline">Details</a>
+                        <a href="{{ url_for('documents.decrypt_by_id', doc_id=doc.id) }}" class="btn btn-sm">Decrypt</a>
+                        <form method="POST" action="{{ url_for('documents.delete_document', doc_id=doc.id) }}" data-confirm="Permanently delete '{{ doc.filename }}' and its encrypted package?">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon">🔐</div>
+        <p>No owned documents yet.</p>
+    </div>
+    {% endif %}
+</div>
+
+{% if owner_requests %}
+<h3 class="section-title">Access Requests for Your Documents</h3>
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Document</th>
+                <th>Requester</th>
+                <th>Role / Dept</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for req in owner_requests %}
+            <tr>
+                <td>{{ req.filename }}</td>
+                <td>{{ req.requester_name }}<br><span class="mono">{{ req.requester_email }}</span></td>
+                <td>{{ req.requester_role|title }} / {{ req.requester_dept }}</td>
+                <td>{{ req.reason }}</td>
+                <td>
+                    <span class="badge {{ 'badge-success' if req.status == 'approved' else ('badge-danger' if req.status == 'rejected' else 'badge-warning') }}">
+                        {{ req.status|upper }}
+                    </span>
+                </td>
+                <td>
+                    {% if req.status == 'pending' %}
+                    <div class="btn-group">
+                        <form method="POST" action="{{ url_for('documents.review_owner_access_request', req_id=req.id, decision='approved') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                        </form>
+                        <form method="POST" action="{{ url_for('documents.review_owner_access_request', req_id=req.id, decision='rejected') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-danger">Reject</button>
+                        </form>
+                    </div>
+                    {% else %}
+                    <span style="color: var(--muted);">Reviewed</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}

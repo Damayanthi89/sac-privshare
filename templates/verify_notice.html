@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Email Verification | PrivShare{% endblock %}
+{% block heading %}College Email Verification{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 540px;">
+    <h3 style="margin-bottom: 10px;">College Email Verification</h3>
+    <p style="margin-bottom: 16px;">
+        Verify your college email address to activate your PrivShare account and CP-ABE credentials.
+    </p>
+    {% include "_verify_notice_body.html" %}
+</div>
+{% endblock %}
+
+{% block public_content %}
+<div class="auth-container">
+    <div class="auth-card">
+        <a href="{{ url_for('home') }}" class="logo auth-logo">
+            <span class="logo-badge">✉</span>
+            <span>Priv<span>Share</span></span>
+        </a>
+        <h1>College Email Verification</h1>
+        <p class="auth-description">
+            Verify your college email address to activate your PrivShare account and CP-ABE credentials.
+        </p>
+
+        {% include "_verify_notice_body.html" %}
+
+        <p class="auth-footer">
+            <a href="{{ url_for('auth.login') }}">Back to Login</a> &bull;
+            <a href="{{ url_for('home') }}">Home</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

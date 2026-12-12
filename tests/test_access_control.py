@@ -1,0 +1,238 @@
+"""Role-based and CP-ABE attribute-based access-control tests."""
+
+from io import BytesIO
+from models.database import get_connection
+from tests.conftest import create_user_record, extract_csrf, login_client
+
+
+def _upload_doc(
+    client,
+    filename="grades.txt",
+    content=b"Confidential Grades",
+    policy="organization_a and department_cse and role_faculty",
+    is_private=False,
+):
+    page = client.get("/upload")
+    csrf = extract_csrf(page.data)
+    data = {
+        "csrf_token": csrf,
+        "policy_mode": "custom",
+        "access_policy": policy,
+        "file": (BytesIO(content), filename),
+    }
+    if is_private:
+        data["is_private"] = "on"
+    return client.post("/upload", data=data, content_type="multipart/form-data", follow_redirects=False)
+
+
+def test_01_and_02_faculty_uploads_and_decrypts_own_document(app, client):
+    create_user_record(app, email="prof@college.edu", role="faculty", organization="A", department="CSE")
+    login_client(client, "prof@college.edu")
+
+    payload = b"CSE Mid-Term Question Paper 2026"
+    up = _upload_doc(client, filename="midterm.txt", content=payload)
+    assert up.status_code == 302
+
+    with app.app_context():
+        conn = get_connection()
+        doc = conn.execute("SELECT * FROM documents WHERE filename = 'midterm.txt'").fetchone()
+        conn.close()
+        assert doc is not None
+        doc_id = doc["id"]
+
+    dec = client.get(f"/documents/{doc_id}/decrypt")
+    assert dec.status_code == 200
+    assert dec.data == payload
+
+
+def test_03_student_without_required_attributes_cannot_decrypt(app, client):
+    create_user_record(app, email="fac1@college.edu", role="faculty", organization="A", department="CSE")
+    create_user_record(app, email="stu1@college.edu", role="student", organization="A", department="CSE")
+
+    login_client(client, "fac1@college.edu")
+    _upload_doc(client, filename="faculty_only.txt", content=b"Faculty Secret", policy="organization_a and department_cse and role_faculty")
+
+    with app.app_context():
+        conn = get_connection()
+        doc_id = conn.execute("SELECT id FROM documents WHERE filename = 'faculty_only.txt'").fetchone()["id"]
+        conn.close()
+
+    login_client(client, "stu1@college.edu")
+    dec = client.get(f"/documents/{doc_id}/decrypt")
+    assert dec.status_code == 403
+    assert b"Faculty Secret" not in dec.data
+
+    with app.app_context():
+        conn = get_connection()
+        audit = conn.execute(
+            "SELECT * FROM audit_logs WHERE action = 'POLICY_MISMATCH_DENIED' ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+        conn.close()
+        assert audit is not None
+
+
+def test_04_unauthorized_user_cannot_access_private_document(app, client):
+    create_user_record(app, email="fac_owner@college.edu", role="faculty", organization="A", department="CSE")
+    create_user_record(app, email="fac_other@college.edu", role="faculty", organization="A", department="CSE")
+
+    login_client(client, "fac_owner@college.edu")
+    _upload_doc(client, filename="private_notes.txt", content=b"Owner Only", is_private=True)
+
+    with app.app_context():
+        conn = get_connection()
+        doc_id = conn.execute("SELECT id FROM documents WHERE filename = 'private_notes.txt'").fetchone()["id"]
+        conn.close()
+
+    login_client(client, "fac_other@college.edu")
+    assert client.get(f"/documents/{doc_id}").status_code == 403
+    assert client.get(f"/documents/{doc_id}/decrypt").status_code == 403
+
+
+def test_05_logged_out_user_cannot_access_protected_routes(client):
+    for route in ["/dashboard", "/upload", "/documents", "/shared", "/profile", "/policy", "/admin/"]:
+        resp = client.get(route, follow_redirects=False)
+        assert resp.status_code == 302
+        assert "/login" in resp.location
+
+
+def test_06_direct_url_manipulation_cannot_bypass_authorization(app, client):
+    create_user_record(app, email="owner@college.edu", role="faculty", organization="A", department="CSE")
+    create_user_record(app, email="intruder@college.edu", role="student", organization="A", department="CSE")
+
+    login_client(client, "owner@college.edu")
+    _upload_doc(client, filename="protected.txt", content=b"Top Secret")
+
+    with app.app_context():
+        conn = get_connection()
+        doc_id = conn.execute("SELECT id FROM documents WHERE filename = 'protected.txt'").fetchone()["id"]
+        conn.close()
+
+    login_client(client, "intruder@college.edu")
+    assert client.get("/upload").status_code == 403
+    assert client.get(f"/documents/{doc_id}/decrypt").status_code == 403
+    assert client.get("/decrypt/protected.txt").status_code == 403
+
+    dash = client.get("/dashboard")
+    csrf = extract_csrf(dash.data)
+    del_resp = client.post(f"/documents/{doc_id}/delete", data={"csrf_token": csrf})
+    assert del_resp.status_code == 403
+
+
+def test_07_admin_only_pages_reject_ordinary_users_and_admin_attribute_flow(app, client):
+    create_user_record(app, email="admin@college.edu", role="admin", organization="A", department="CSE", designation="Admin")
+    fac = create_user_record(app, email="hod_candidate@college.edu", role="faculty", organization="A", department="CSE", designation="Professor")
+
+    login_client(client, "hod_candidate@college.edu")
+    assert client.get("/admin/").status_code == 403
+
+    _upload_doc(client, filename="hod_memo.txt", content=b"HOD Only Data", policy="organization_a and department_cse and designation_hod")
+    with app.app_context():
+        conn = get_connection()
+        doc_id = conn.execute("SELECT id FROM documents WHERE filename = 'hod_memo.txt'").fetchone()["id"]
+        conn.close()
+
+    assert client.get(f"/documents/{doc_id}/decrypt").status_code == 403
+
+    login_client(client, "admin@college.edu")
+    admin_page = client.get("/admin/")
+    assert admin_page.status_code == 200
+    csrf = extract_csrf(admin_page.data)
+    upd = client.post(
+        f"/admin/users/{fac['id']}/attributes",
+        data={
+            "csrf_token": csrf,
+            "role": "faculty",
+            "organization": "A",
+            "department": "CSE",
+            "designation": "HOD",
+        },
+        follow_redirects=False,
+    )
+    assert upd.status_code == 302
+
+    login_client(client, "hod_candidate@college.edu")
+    dec = client.get(f"/documents/{doc_id}/decrypt")
+    assert dec.status_code == 200
+    assert dec.data == b"HOD Only Data"
+
+
+def test_08_self_registration_blocks_privileged_role_and_designation(client):
+    reg_page = client.get("/register")
+    csrf = extract_csrf(reg_page.data)
+
+    r1 = client.post(
+        "/register",
+        data={
+            "csrf_token": csrf,
+            "full_name": "Attacker",
+            "email": "att1@college.edu",
+            "password": "Password123",
+            "confirm_password": "Password123",
+            "organization": "A",
+            "department": "CSE",
+            "role": "admin",
+            "designation": "",
+        },
+    )
+    assert r1.status_code == 400
+
+    r2 = client.post(
+        "/register",
+        data={
+            "csrf_token": csrf,
+            "full_name": "Attacker",
+            "email": "att2@college.edu",
+            "password": "Password123",
+            "confirm_password": "Password123",
+            "organization": "A",
+            "department": "CSE",
+            "role": "faculty",
+            "designation": "HOD",
+        },
+    )
+    assert r2.status_code == 403
+
+
+def test_09_shared_listing_access_request_and_owner_delete(app, client):
+    create_user_record(app, email="fac_share@college.edu", role="faculty", organization="A", department="CSE")
+    create_user_record(app, email="stu_share@college.edu", role="student", organization="A", department="CSE")
+
+    login_client(client, "fac_share@college.edu")
+    _upload_doc(client, filename="shared_doc.txt", content=b"Shared Content", policy="organization_a and department_cse and (role_faculty or role_student)")
+    _upload_doc(client, filename="restricted_doc.txt", content=b"Faculty Only", policy="organization_a and department_cse and role_faculty")
+
+    with app.app_context():
+        conn = get_connection()
+        shared_id = conn.execute("SELECT id FROM documents WHERE filename = 'shared_doc.txt'").fetchone()["id"]
+        restricted_id = conn.execute("SELECT id FROM documents WHERE filename = 'restricted_doc.txt'").fetchone()["id"]
+        conn.close()
+
+    login_client(client, "stu_share@college.edu")
+    shared_page = client.get("/shared")
+    assert shared_page.status_code == 200
+    assert b"shared_doc.txt" in shared_page.data
+    assert b"restricted_doc.txt" in shared_page.data
+
+    dec_ok = client.get(f"/documents/{shared_id}/decrypt")
+    assert dec_ok.status_code == 200
+    assert dec_ok.data == b"Shared Content"
+
+    csrf = extract_csrf(shared_page.data)
+    req_resp = client.post(
+        f"/documents/{restricted_id}/request-access",
+        data={"csrf_token": csrf, "reason": "Need reference for project review"},
+        follow_redirects=False,
+    )
+    assert req_resp.status_code == 302
+
+    login_client(client, "fac_share@college.edu")
+    docs_page = client.get("/documents")
+    csrf = extract_csrf(docs_page.data)
+    del_resp = client.post(f"/documents/{shared_id}/delete", data={"csrf_token": csrf}, follow_redirects=False)
+    assert del_resp.status_code == 302
+
+    with app.app_context():
+        conn = get_connection()
+        gone = conn.execute("SELECT id FROM documents WHERE id = ?", (shared_id,)).fetchone()
+        conn.close()
+        assert gone is None

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}{{ document.filename }} | PrivShare{% endblock %}
+{% block heading %}Document Details{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+    <div class="card">
+        <h3>Document Metadata</h3>
+        <table>
+            <tbody>
+                <tr><th>Document ID</th><td class="mono">#{{ document.id }}</td></tr>
+                <tr><th>Filename</th><td><strong>{{ document.filename }}</strong></td></tr>
+                <tr><th>File Type</th><td class="mono">{{ document.content_type }}</td></tr>
+                <tr><th>Original Size</th><td>{{ document.file_size }} bytes</td></tr>
+                <tr><th>Uploaded At</th><td>{{ document.uploaded_at }}</td></tr>
+                <tr>
+                    <th>Visibility</th>
+                    <td>
+                        {% if document.is_private %}
+                        <span class="badge badge-warning">Private (Owner Only)</span>
+                        {% else %}
+                        <span class="badge badge-info">Shared (Policy-Governed)</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <th>Owner</th>
+                    <td>{{ document.owner_name or document.owner_username }} ({{ document.owner_org|upper }} / {{ document.owner_dept|upper }} / {{ document.owner_role|title }})</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="btn-group" style="margin-top: 18px;">
+            <a href="{{ url_for('documents.decrypt_by_id', doc_id=document.id) }}" class="btn">Decrypt &amp; Download</a>
+            {% if is_owner or user.role == 'admin' %}
+            <form method="POST" action="{{ url_for('documents.delete_document', doc_id=document.id) }}" data-confirm="Permanently delete '{{ document.filename }}'?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger">Delete Document</button>
+            </form>
+            {% endif %}
+            <a href="{{ url_for('documents.my_documents' if is_owner else 'documents.shared_documents') }}" class="btn btn-outline">Back</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Encryption &amp; Access Policy</h3>
+        <div class="info-box" style="margin-top: 8px;">
+            <strong>Access Policy:</strong><br>
+            <span class="policy-code">{{ document.access_policy }}</span>
+        </div>
+
+        <table>
+            <tbody>
+                <tr><th>Algorithm</th><td>{{ document.encryption_algorithm }}</td></tr>
+                <tr><th>CP-ABE Scheme</th><td class="mono">{{ key_package.scheme if key_package else 'BSW07-BN254' }}</td></tr>
+                <tr><th>Key Derivation</th><td class="mono">{{ key_package.kdf_algorithm if key_package else 'SHA-256' }}</td></tr>
+                <tr><th>Package Format</th><td class="mono">{{ key_package.package_format if key_package else 'abe_bundle_v1' }}</td></tr>
+                <tr>
+                    <th>Your Policy Eligibility</th>
+                    <td>
+                        {% if is_eligible %}
+                        <span class="badge badge-success">✓ Your attributes satisfy this policy</span>
+                        {% else %}
+                        <span class="badge badge-danger">✕ Your attributes do not satisfy this policy</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<h3 class="section-title">Document Activity History</h3>
+<div class="table-wrap">
+    {% if doc_logs %}
+    <table>
+        <thead>
+            <tr>
+                <th>Actor</th>
+                <th>Action</th>
+                <th>Status</th>
+                <th>Details</th>
+                <th>Timestamp</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in doc_logs %}
+            <tr>
+                <td>{{ log.full_name or log.username or 'System' }}</td>
+                <td class="mono">{{ log.action }}</td>
+                <td>
+                    <span class="badge {{ 'badge-success' if log.status == 'SUCCESS' else ('badge-danger' if log.status in ['DENIED', 'FAILURE'] else 'badge-info') }}">
+                        {{ log.status }}
+                    </span>
+                </td>
+                <td>{{ log.details or '—' }}</td>
+                <td>{{ log.timestamp }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state"><p>No activity logged for this document yet.</p></div>
+    {% endif %}
+</div>
+{% endblock %}

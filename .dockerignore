@@ -1,0 +1,15 @@
+.git/
+.venv/
+.venv-wsl/
+__pycache__/
+*.pyc
+.env
+.env.*
+*.db
+*.db-*
+keys/
+encrypted/
+uploads/
+*.log
+*.tar.gz
+.pytest_cache/

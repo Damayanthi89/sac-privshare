@@ -1,0 +1,29 @@
+services:
+  privshare:
+    build: .
+    container_name: privshare-app
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - FLASK_ENV=production
+      - PORT=8000
+      - PRIVSHARE_DATABASE=/app/data/privshare.db
+      - PRIVSHARE_ENCRYPTED_FOLDER=/app/encrypted
+      - PRIVSHARE_KEY_FOLDER=/app/keys
+    volumes:
+      - privshare_data:/app/data
+      - privshare_encrypted:/app/encrypted
+      - privshare_keys:/app/keys
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  privshare_data:
+  privshare_encrypted:
+  privshare_keys:

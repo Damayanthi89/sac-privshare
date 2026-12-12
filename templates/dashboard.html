@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | PrivShare{% endblock %}
+{% block heading %}Security Dashboard{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>Welcome, {{ user.full_name or user.username }}</h1>
+    <p>
+        Your documents are protected with genuine BSW07 CP-ABE key encapsulation and AES-256-GCM authenticated encryption.
+    </p>
+    <div class="hero-actions">
+        {% if user.role in ['faculty', 'admin'] %}
+        <a href="{{ url_for('documents.upload_file') }}" class="btn btn-light">+ Upload &amp; Encrypt Document</a>
+        {% endif %}
+        <a href="{{ url_for('documents.shared_documents') }}" class="btn btn-outline" style="background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(255,255,255,0.3);">Browse Shared Documents</a>
+        {% if user.role == 'admin' %}
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline" style="background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(255,255,255,0.3);">Open Admin Console</a>
+        {% endif %}
+    </div>
+</section>
+
+<div class="grid-4">
+    <div class="card">
+        <h3>Owned Documents</h3>
+        <div class="stat">{{ total_documents }}</div>
+        <p>Encrypted files uploaded by you</p>
+    </div>
+    <div class="card">
+        <h3>Accessible Shared</h3>
+        <div class="stat">{{ accessible_documents }}</div>
+        <p>Of {{ total_shared }} shared docs matching your policy</p>
+    </div>
+    <div class="card">
+        <h3>Identity &amp; Role</h3>
+        <div class="stat" style="font-size: 22px;">{{ user.role|title }}</div>
+        <p>{{ user.organization|upper }} &bull; {{ user.department|upper }}{% if user.designation %} &bull; {{ user.designation }}{% endif %}</p>
+    </div>
+    <div class="card">
+        <h3>Security Status</h3>
+        <div style="margin: 10px 0 6px;">
+            {% if user.is_verified %}
+            <span class="badge badge-success">✓ Email Verified</span>
+            {% else %}
+            <span class="badge badge-warning">Unverified</span>
+            {% endif %}
+            <span class="badge badge-primary">BSW07 Key Active</span>
+        </div>
+        <p>AES-256-GCM + SHA-256 KDF</p>
+    </div>
+</div>
+
+<div class="card">
+    <h3>Your Active CP-ABE Attribute Credentials</h3>
+    <div class="attr-list">
+        {% for attr in user_attributes %}
+        <span class="attr-pill">{{ attr }}</span>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="section-title">
+    <span>Recent Owned Documents</span>
+    <a href="{{ url_for('documents.my_documents') }}" class="btn btn-sm btn-outline">View All</a>
+</div>
+
+<div class="table-wrap">
+    {% if recent_documents %}
+    <table>
+        <thead>
+            <tr>
+                <th>Document</th>
+                <th>Access Policy</th>
+                <th>Uploaded</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for doc in recent_documents %}
+            <tr>
+                <td><strong>{{ doc.filename }}</strong></td>
+                <td><span class="policy-code">{{ doc.access_policy }}</span></td>
+                <td>{{ doc.uploaded_at }}</td>
+                <td><span class="badge badge-success">{{ doc.status|upper }}</span></td>
+                <td>
+                    <div class="btn-group">
+                        <a href="{{ url_for('documents.document_detail', doc_id=doc.id) }}" class="btn btn-sm btn-outline">Details</a>
+                        <a href="{{ url_for('documents.decrypt_by_id', doc_id=doc.id) }}" class="btn btn-sm">Decrypt</a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon">📁</div>
+        <p>You have not uploaded any documents yet.</p>
+    </div>
+    {% endif %}
+</div>
+
+<div class="section-title">
+    <span>Recent Security Activity</span>
+    {% if user.role == 'admin' %}
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-sm btn-outline">Full Audit Log</a>
+    {% endif %}
+</div>
+
+<div class="table-wrap">
+    {% if recent_activity %}
+    <table>
+        <thead>
+            <tr>
+                <th>Action</th>
+                <th>Target / Document</th>
+                <th>Status</th>
+                <th>Details</th>
+                <th>Timestamp</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for entry in recent_activity %}
+            <tr>
+                <td><span class="mono">{{ entry.action }}</span></td>
+                <td>{{ entry.filename or '—' }}</td>
+                <td>
+                    <span class="badge {{ 'badge-success' if entry.status == 'SUCCESS' else ('badge-danger' if entry.status in ['DENIED', 'FAILURE'] else 'badge-info') }}">
+                        {{ entry.status }}
+                    </span>
+                </td>
+                <td>{{ entry.details or '—' }}</td>
+                <td>{{ entry.timestamp }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <p>No security activity recorded yet.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

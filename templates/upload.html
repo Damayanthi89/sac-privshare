@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Document | PrivShare{% endblock %}
+{% block heading %}Upload &amp; Encrypt Document{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>Encrypt &amp; Share Confidential Files</h1>
+    <p>
+        Files are encrypted server-side with a fresh random AES-256-GCM key, and the key material is protected under your chosen BSW07 CP-ABE access policy.
+    </p>
+</section>
+
+<div class="form-card">
+    {% if error %}
+    <div class="alert alert-danger">{{ error }}</div>
+    {% endif %}
+
+    <form id="uploadForm" action="{{ url_for('documents.upload_file') }}" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-group">
+            <label for="fileInput">Select Document (Max {{ max_upload_mb }} MB)</label>
+            <div class="dropzone" id="dropzone">
+                <p style="font-weight: 600; margin-bottom: 8px;">Drag &amp; drop a file here, or choose from your computer</p>
+                <input id="fileInput" type="file" name="file" required>
+                <div class="form-hint">
+                    Allowed extensions: {{ allowed_extensions | join(', ') }}
+                </div>
+            </div>
+            <div id="fileMetaBox" class="info-box" style="display: none;"></div>
+        </div>
+
+        <div class="form-group">
+            <label for="policyModeSelect">Access Policy Configuration</label>
+            <select id="policyModeSelect" name="policy_mode">
+                <option value="preset" selected>Choose Recommended Policy Preset</option>
+                <option value="builder">Build Policy from Attributes</option>
+                <option value="custom">Write Custom Boolean CP-ABE Expression</option>
+            </select>
+        </div>
+
+        <div id="policyPresetPanel" class="form-group">
+            <label for="policyPresetSelect">Policy Preset</label>
+            <select id="policyPresetSelect">
+                {% for preset in presets %}
+                <option value="{{ preset.policy }}" {{ 'selected' if preset.policy == policy else '' }}>
+                    {{ preset.label }} — {{ preset.policy }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div id="policyBuilderPanel" style="display: none;">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="policyOrg">Required Organization</label>
+                    <input id="policyOrg" type="text" name="policy_org" value="{{ user.organization }}" placeholder="e.g. A">
+                </div>
+                <div class="form-group">
+                    <label for="policyDept">Required Department</label>
+                    <input id="policyDept" type="text" name="policy_dept" value="{{ user.department }}" placeholder="e.g. CSE">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Permitted Roles (OR-combined)</label>
+                <div class="checkbox-row">
+                    <label class="checkbox-pill"><input type="checkbox" name="policy_roles" value="faculty" checked> Faculty</label>
+                    <label class="checkbox-pill"><input type="checkbox" name="policy_roles" value="student"> Student</label>
+                    <label class="checkbox-pill"><input type="checkbox" name="policy_roles" value="admin"> Admin</label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Optional Designation Constraint</label>
+                <div class="checkbox-row">
+                    <label class="checkbox-pill"><input type="checkbox" name="policy_designations" value="hod"> HOD</label>
+                    <label class="checkbox-pill"><input type="checkbox" name="policy_designations" value="professor"> Professor</label>
+                </div>
+            </div>
+        </div>
+
+        <div id="policyCustomPanel" class="form-group">
+            <label for="accessPolicyInput">CP-ABE Access Policy Expression</label>
+            <input id="accessPolicyInput" type="text" name="access_policy" value="{{ policy }}" class="mono" placeholder="organization_a and department_cse and role_faculty">
+            <div class="btn-group" style="margin-top: 8px;">
+                <button type="button" id="validatePolicyBtn" class="btn btn-sm btn-outline">Validate Policy Syntax</button>
+            </div>
+            <div id="policyValidateFeedback" style="margin-top: 8px;"></div>
+        </div>
+
+        <div class="form-group">
+            <label class="checkbox-pill">
+                <input type="checkbox" name="is_private">
+                <span><strong>Private (Owner Only)</strong> — block all other users from viewing or decrypting this document</span>
+            </label>
+        </div>
+
+        <div id="uploadProgressWrap" class="progress-wrap">
+            <div class="progress-bar-bg">
+                <div id="uploadProgressBar" class="progress-bar-fill"></div>
+            </div>
+            <div class="form-hint">Running BSW07 CP-ABE key encapsulation &amp; AES-256-GCM encryption...</div>
+        </div>
+
+        <div class="info-box">
+            <strong>Cryptographic Pipeline:</strong>
+            Random GT Secret &rarr; BSW07 CP-ABE (BN254) &rarr; SHA-256 Key Derivation &rarr; AES-256-GCM Authenticated Encryption.
+        </div>
+
+        <div class="btn-group">
+            <button type="submit" id="uploadSubmitBtn" class="btn">Upload &amp; Encrypt</button>
+            <a href="{{ url_for('documents.dashboard') }}" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

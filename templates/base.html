@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}PrivShare{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="toast-container" aria-live="polite">
+        {% for category, message in messages %}
+        <div class="toast toast-{{ category if category in ['success', 'danger', 'warning', 'info'] else 'info' }}">
+            <span>{{ message }}</span>
+            <button type="button" class="toast-close" aria-label="Close">&times;</button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+{% endwith %}
+
+{% if session.get('user_id') %}
+<div class="layout">
+    <aside class="sidebar" id="sidebar">
+        <a href="{{ url_for('documents.dashboard') }}" class="logo">
+            <span class="logo-badge">🔐</span>
+            <span>Priv<span>Share</span></span>
+        </a>
+
+        <div class="nav-label">Workspace</div>
+        <a href="{{ url_for('documents.dashboard') }}" class="nav-link {{ 'active' if request.endpoint == 'documents.dashboard' else '' }}">
+            ◈ Dashboard
+        </a>
+        {% if session.get('role') in ['faculty', 'admin'] %}
+        <a href="{{ url_for('documents.upload_file') }}" class="nav-link {{ 'active' if request.endpoint == 'documents.upload_file' else '' }}">
+            ↑ Upload Document
+        </a>
+        {% endif %}
+        <a href="{{ url_for('documents.my_documents') }}" class="nav-link {{ 'active' if request.endpoint in ['documents.my_documents', 'documents.document_detail'] else '' }}">
+            ▤ My Documents
+        </a>
+        <a href="{{ url_for('documents.shared_documents') }}" class="nav-link {{ 'active' if request.endpoint == 'documents.shared_documents' else '' }}">
+            ⇄ Shared With Me
+        </a>
+
+        <div class="nav-label">Security &amp; Policy</div>
+        <a href="{{ url_for('documents.access_policy') }}" class="nav-link {{ 'active' if request.endpoint == 'documents.access_policy' else '' }}">
+            ◉ Access Policies
+        </a>
+        {% if session.get('role') == 'admin' %}
+        <a href="{{ url_for('admin.dashboard') }}" class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('admin.') else '' }}">
+            ⚙ Admin Dashboard
+        </a>
+        {% endif %}
+
+        <div class="nav-label">Account</div>
+        <a href="{{ url_for('auth.profile') }}" class="nav-link {{ 'active' if request.endpoint == 'auth.profile' else '' }}">
+            ◯ My Profile
+        </a>
+
+        <form method="POST" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="nav-link">↪ Logout</button>
+        </form>
+
+        <div class="sidebar-footer">BSW07 CP-ABE &bull; AES-256-GCM</div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle menu">☰</button>
+                <h2>{% block heading %}Dashboard{% endblock %}</h2>
+            </div>
+
+            <div class="user-chip">
+                <span>{{ session.get('full_name') or session.get('username', 'User') }}</span>
+                <span class="badge badge-primary">{{ session.get('role', 'user')|upper }}</span>
+            </div>
+        </header>
+
+        {% block content %}{% endblock %}
+    </main>
+</div>
+
+<div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-card">
+        <h3 id="confirmModalTitle">Confirm Action</h3>
+        <p id="confirmModalMessage">Are you sure you want to continue?</p>
+        <div class="btn-group" style="justify-content: flex-end;">
+            <button type="button" class="btn btn-outline" id="confirmModalCancel">Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmModalProceed">Confirm</button>
+        </div>
+    </div>
+</div>
+{% else %}
+<main class="main-public">
+    {% block public_content %}{% endblock %}
+</main>
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>

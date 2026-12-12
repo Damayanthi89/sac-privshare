@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+
+# Virtual environments
+venv/
+.venv/
+.venv-wsl/
+env/
+
+# Environment variables and secrets
+.env
+.env.*
+*.pem
+*.key
+
+# CP-ABE parameters and private keys
+keys/
+*.bin
+*.sk
+
+# Database files
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+
+# Encrypted files and user uploads
+encrypted/
+uploads/
+*.abe
+*.enc
+
+# Logs, backups, and test artifacts
+*.log
+*.tar.gz
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Editor files
+*.swp
+*.swo
+*~
