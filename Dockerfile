@@ -7,6 +7,7 @@ ENV LD_LIBRARY_PATH=/usr/local/lib
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     flex \
+    libfl-dev \
     bison \
     m4 \
     wget \
