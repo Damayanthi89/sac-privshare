@@ -119,7 +119,13 @@ class CPABEService:
     def encrypt_gt(self, abe_secret, policy: str):
         """Encrypt a GT element under a boolean CP-ABE policy."""
         with self._lock:
-            return self.cpabe.encrypt(self.pk, abe_secret, policy)
+            ciphertext = self.cpabe.encrypt(self.pk, abe_secret, policy)
+        if not isinstance(ciphertext, dict) or "C_tilde" not in ciphertext:
+            raise RuntimeError(
+                f"CP-ABE encryption failed for policy '{policy}'. "
+                "Verify Charm-Crypto policy parser compatibility."
+            )
+        return ciphertext
 
     def decrypt_gt(self, secret_key, abe_ciphertext):
         """Recover a GT element; raises PolicyMismatchError if unsatisfied."""

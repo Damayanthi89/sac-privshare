@@ -156,3 +156,14 @@ def test_10_decryption_works_after_application_restart(tmp_path):
         user_id=101,
     )
     assert recovered == secret_data
+
+
+def test_11_encrypt_gt_guards_against_none_ciphertext(tmp_path, monkeypatch):
+    cpabe = CPABEService(key_folder=str(tmp_path / "keys"), pairing_group="BN254")
+    gt_secret = cpabe.random_gt_secret()
+    monkeypatch.setattr(cpabe.cpabe, "encrypt", lambda *_args, **_kwargs: None)
+    try:
+        cpabe.encrypt_gt(gt_secret, "organization_a and role_faculty")
+        assert False, "Expected RuntimeError when CPabe_BSW07.encrypt returns None"
+    except RuntimeError as exc:
+        assert "CP-ABE encryption failed" in str(exc)

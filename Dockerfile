@@ -30,9 +30,10 @@ RUN wget -q https://crypto.stanford.edu/pbc/files/pbc-1.0.0.tar.gz \
     && make install \
     && ldconfig
 
-RUN git clone --depth 1 --branch v0.63 \
-    https://github.com/JHUISI/charm.git /build/charm \
+# Build and install Charm-Crypto at the tested commit fixing underscore policy tokens & ABE integrity
+RUN git clone --branch dev https://github.com/JHUISI/charm.git /build/charm \
     && cd /build/charm \
+    && git checkout b2db00be7adf681c6bc35d35be3682ba047b3577 \
     && ./configure.sh \
     && make -j2 \
     && make install \

@@ -44,8 +44,9 @@ if ! python -c "import charm" 2>/dev/null; then
     echo "[4/5] Building and installing Charm-Crypto v0.63 into ${VENV_DIR}..."
     cd "${BUILD_DIR}"
     rm -rf charm
-    git clone --depth 1 --branch v0.63 https://github.com/JHUISI/charm.git
+    git clone --branch dev https://github.com/JHUISI/charm.git
     cd charm
+    git checkout b2db00be7adf681c6bc35d35be3682ba047b3577
     ./configure.sh --python="$(which python)"
     make -j"$(nproc)"
     make install
