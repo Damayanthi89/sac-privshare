@@ -56,8 +56,12 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="regDept">Department</label>
-                    <input id="regDept" type="text" name="department" value="{{ form_data.get('department', 'CSE') }}" placeholder="CSE" required>
+                    <label for="regDept">Department / Branch</label>
+                    <select id="regDept" name="department" required>
+                        {% for branch in academic_branches %}
+                        <option value="{{ branch }}" {{ 'selected' if form_data.get('department', 'CSE') == branch else '' }}>{{ branch }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
             </div>
 

@@ -13,7 +13,11 @@ from flask import (
     url_for,
 )
 
-from access_control.attributes import get_user_attribute_tokens
+from access_control.attributes import (
+    AITAM_DEPARTMENTS,
+    ORDERED_ROLES,
+    get_user_attribute_tokens,
+)
 from access_control.policy import (
     POLICY_PRESETS,
     PolicyValidationError,
@@ -70,10 +74,10 @@ def dashboard():
 
 
 @documents_bp.route("/upload", methods=["GET", "POST"])
-@roles_required("faculty", "admin")
+@roles_required("faculty", "dean", "principal", "director", "admin")
 def upload_file():
     user = get_current_user()
-    default_policy = current_app.config.get("DEFAULT_POLICY", "organization_a and department_cse and role_faculty")
+    default_policy = current_app.config.get("DEFAULT_POLICY", "organization_aitam and department_cse and role_faculty")
 
     if request.method == "GET":
         return render_template(
@@ -81,6 +85,8 @@ def upload_file():
             user=user,
             policy=default_policy,
             presets=POLICY_PRESETS,
+            departments=AITAM_DEPARTMENTS,
+            roles=ORDERED_ROLES,
             allowed_extensions=sorted(current_app.config["ALLOWED_EXTENSIONS"]),
             max_upload_mb=int(current_app.config["MAX_UPLOAD_SIZE"]) // (1024 * 1024),
         )
@@ -90,9 +96,13 @@ def upload_file():
 
     if policy_mode == "builder":
         try:
+            policy_depts = request.form.getlist("policy_depts")
+            single_dept = request.form.get("policy_dept", "").strip()
+            if single_dept and single_dept not in policy_depts:
+                policy_depts.append(single_dept)
             policy_raw = build_policy_from_fields(
                 organization=request.form.get("policy_org", ""),
-                department=request.form.get("policy_dept", ""),
+                departments=policy_depts,
                 roles=request.form.getlist("policy_roles"),
                 designations=request.form.getlist("policy_designations"),
             )
@@ -104,6 +114,8 @@ def upload_file():
                     user=user,
                     policy=default_policy,
                     presets=POLICY_PRESETS,
+                    departments=AITAM_DEPARTMENTS,
+                    roles=ORDERED_ROLES,
                     allowed_extensions=sorted(current_app.config["ALLOWED_EXTENSIONS"]),
                     max_upload_mb=int(current_app.config["MAX_UPLOAD_SIZE"]) // (1024 * 1024),
                     error=str(exc),
@@ -135,6 +147,8 @@ def upload_file():
                 user=user,
                 policy=policy_raw or default_policy,
                 presets=POLICY_PRESETS,
+                departments=AITAM_DEPARTMENTS,
+                roles=ORDERED_ROLES,
                 allowed_extensions=sorted(current_app.config["ALLOWED_EXTENSIONS"]),
                 max_upload_mb=int(current_app.config["MAX_UPLOAD_SIZE"]) // (1024 * 1024),
                 error=exc.message,
@@ -382,7 +396,7 @@ def request_access(doc_id: int):
 
 
 @documents_bp.route("/documents/access-requests/<int:req_id>/<decision>", methods=["POST"])
-@roles_required("faculty", "admin")
+@roles_required("faculty", "dean", "principal", "director", "admin")
 def review_owner_access_request(req_id: int, decision: str):
     user = get_current_user()
     if decision not in {"approved", "rejected"}:

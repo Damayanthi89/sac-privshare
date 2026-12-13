@@ -54,18 +54,24 @@
                     <input id="policyOrg" type="text" name="policy_org" value="{{ user.organization }}" placeholder="AITAM">
                 </div>
                 <div class="form-group">
-                    <label for="policyDept">Department</label>
-                    <input id="policyDept" type="text" name="policy_dept" value="{{ user.department }}" placeholder="CSE">
+                    <label for="policyDepts">Departments / Branches (Optional)</label>
+                    <select id="policyDepts" name="policy_depts" multiple size="5">
+                        {% for dept in departments %}
+                        <option value="{{ dept }}" {{ 'selected' if dept == user.department else '' }}>{{ dept }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-hint">Ctrl/Cmd-click for multi-branch; leave unselected for leadership-wide.</div>
                 </div>
             </div>
 
             <div class="form-group">
-                <label>Allowed Roles</label>
-                <div class="checkbox-row">
-                    <label class="checkbox-pill"><input type="checkbox" name="policy_roles" value="faculty" checked> Faculty</label>
-                    <label class="checkbox-pill"><input type="checkbox" name="policy_roles" value="student"> Student</label>
-                    <label class="checkbox-pill"><input type="checkbox" name="policy_roles" value="admin"> Admin</label>
-                </div>
+                <label for="policyRoles">Allowed Roles (OR-combined)</label>
+                <select id="policyRoles" name="policy_roles" multiple size="4">
+                    {% for r in roles %}
+                    <option value="{{ r }}" {{ 'selected' if r == 'faculty' else '' }}>{{ r|title }}</option>
+                    {% endfor %}
+                </select>
+                <div class="form-hint">Ctrl/Cmd-click to allow multiple roles.</div>
             </div>
 
             <div class="form-group">

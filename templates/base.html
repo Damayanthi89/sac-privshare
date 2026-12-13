@@ -34,7 +34,7 @@
         <a href="{{ url_for('documents.dashboard') }}" class="nav-link {{ 'active' if request.endpoint == 'documents.dashboard' else '' }}">
             ◈ Dashboard
         </a>
-        {% if session.get('role') in ['faculty', 'admin'] %}
+        {% if session.get('role') in ['faculty', 'dean', 'principal', 'director', 'admin'] %}
         <a href="{{ url_for('documents.upload_file') }}" class="nav-link {{ 'active' if request.endpoint == 'documents.upload_file' else '' }}">
             ↑ Upload File
         </a>

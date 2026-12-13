@@ -3,7 +3,9 @@
 from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
 
 from access_control.attributes import (
+    AITAM_DEPARTMENTS,
     ALLOWED_ROLES,
+    ORDERED_ROLES,
     get_user_attribute_tokens,
     sync_user_attributes,
 )
@@ -88,7 +90,8 @@ def dashboard():
         distinct_actions=distinct_actions,
         action_filter=action_filter,
         status_filter=status_filter,
-        allowed_roles=sorted(ALLOWED_ROLES),
+        allowed_roles=ORDERED_ROLES,
+        departments=AITAM_DEPARTMENTS,
     )
 
 

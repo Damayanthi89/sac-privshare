@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS users (
     full_name TEXT NOT NULL DEFAULT '',
     email TEXT UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('admin', 'faculty', 'student')),
+    role TEXT NOT NULL CHECK (role IN ('admin', 'faculty', 'student', 'dean', 'principal', 'director')),
     organization TEXT NOT NULL,
     department TEXT NOT NULL,
     designation TEXT NOT NULL DEFAULT '',
@@ -167,12 +167,60 @@ def _ensure_column(conn: sqlite3.Connection, table: str, column: str, definition
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
 
+def _upgrade_users_role_constraint(conn: sqlite3.Connection) -> None:
+    """Safely widen users.role CHECK constraint to include dean, principal, director without data loss."""
+    row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name='users'"
+    ).fetchone()
+    if not row or not row["sql"]:
+        return
+    if "'dean'" in row["sql"]:
+        return
+
+    conn.execute("PRAGMA foreign_keys = OFF;")
+    try:
+        conn.executescript(
+            """
+            CREATE TABLE users_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                full_name TEXT NOT NULL DEFAULT '',
+                email TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL,
+                role TEXT NOT NULL CHECK (role IN ('admin', 'faculty', 'student', 'dean', 'principal', 'director')),
+                organization TEXT NOT NULL,
+                department TEXT NOT NULL,
+                designation TEXT NOT NULL DEFAULT '',
+                is_verified INTEGER NOT NULL DEFAULT 0,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            INSERT INTO users_new (
+                id, username, full_name, email, password_hash, role,
+                organization, department, designation, is_verified, is_active,
+                created_at, updated_at
+            )
+            SELECT
+                id, username, full_name, email, password_hash, role,
+                organization, department, designation, is_verified, is_active,
+                created_at, updated_at
+            FROM users;
+            DROP TABLE users;
+            ALTER TABLE users_new RENAME TO users;
+            """
+        )
+    finally:
+        conn.execute("PRAGMA foreign_keys = ON;")
+
+
 def init_db(db_path: str | None = None) -> None:
-    """Create tables and apply any idempotent column checks."""
+    """Create tables and apply any idempotent column/constraint migrations."""
     conn = get_connection(db_path)
     try:
         conn.executescript(SCHEMA_SQL)
         _ensure_column(conn, "documents", "is_private", "INTEGER NOT NULL DEFAULT 0")
+        _upgrade_users_role_constraint(conn)
         conn.commit()
     finally:
         conn.close()

@@ -12,6 +12,7 @@ from flask import current_app, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from access_control.attributes import (
+    AITAM_ACADEMIC_BRANCHES,
     get_user_attribute_tokens,
     sync_user_attributes,
 )
@@ -165,7 +166,14 @@ def register_new_user(
                 400,
             )
         validate_password_strength(password)
-        dept_clean = validate_org_or_dept(department, "Department")
+        branch_map = {b.upper(): b for b in AITAM_ACADEMIC_BRANCHES}
+        dept_key = sanitize_text(department, max_length=50).upper()
+        if dept_key not in branch_map:
+            raise AuthError(
+                f"Please select a valid AITAM branch ({', '.join(AITAM_ACADEMIC_BRANCHES)}).",
+                400,
+            )
+        dept_clean = branch_map[dept_key]
     except ValidationError as exc:
         raise AuthError(str(exc), 400) from exc
 

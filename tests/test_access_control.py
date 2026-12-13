@@ -397,3 +397,145 @@ def test_11_owner_policy_reencryption_allows_newly_permitted_student(app, client
     dec_stu = client.get(f"/documents/{doc_id}/decrypt")
     assert dec_stu.status_code == 200
     assert dec_stu.data == payload
+
+
+def test_12_multibranch_ece_student_campus_vs_cse_policy(app, client):
+    from io import BytesIO
+    from access_control.attributes import get_user_attribute_tokens
+
+    create_user_record(app, email="ramesh_mb@adityatekkali.edu.in", role="faculty", organization="AITAM", department="CSE")
+
+    # Register an ECE student via public /register
+    reg_page = client.get("/register")
+    assert b"CSE-AIML" in reg_page.data
+    assert b"ECE" in reg_page.data
+    csrf = extract_csrf(reg_page.data)
+    r_reg = client.post(
+        "/register",
+        data={
+            "csrf_token": csrf,
+            "full_name": "ECE Student",
+            "email": "ece.stu@adityatekkali.edu.in",
+            "password": "Password123",
+            "confirm_password": "Password123",
+            "organization": "AITAM",
+            "department": "ECE",
+            "role": "student",
+        },
+        follow_redirects=False,
+    )
+    assert r_reg.status_code == 302
+    verify_url = app.extensions["last_verify_url"]
+    import re
+    verify_path = re.search(r"(/verify-email/[A-Za-z0-9_-]+)", verify_url).group(1)
+    assert client.get(verify_path, follow_redirects=False).status_code == 302
+
+    with app.app_context():
+        conn = get_connection()
+        ece_user = dict(conn.execute("SELECT * FROM users WHERE email = 'ece.stu@adityatekkali.edu.in'").fetchone())
+        conn.close()
+        tokens = set(get_user_attribute_tokens(ece_user))
+        assert "DEPARTMENT_ECE" in tokens
+        assert "ORGANIZATION_AITAM" in tokens
+        assert "ROLE_STUDENT" in tokens
+
+    # Faculty uploads campus-wide doc, CSE-only doc, and multi-branch (CSE or ECE) doc via builder
+    login_client(client, "ramesh_mb@adityatekkali.edu.in")
+    _upload_doc(client, filename="campus_notice.txt", content=b"Campus Notice", policy="organization_aitam and (role_student or role_faculty)")
+    _upload_doc(client, filename="cse_only_notes.txt", content=b"CSE Only", policy="organization_aitam and department_cse and (role_student or role_faculty)")
+
+    up_csrf = extract_csrf(client.get("/upload").data)
+    r_builder = client.post(
+        "/upload",
+        data={
+            "csrf_token": up_csrf,
+            "policy_mode": "builder",
+            "policy_org": "AITAM",
+            "policy_depts": ["CSE", "ECE"],
+            "policy_roles": ["student"],
+            "file": (BytesIO(b"CSE+ECE Placement Circular"), "cse_ece_placement.txt"),
+        },
+        content_type="multipart/form-data",
+        follow_redirects=False,
+    )
+    assert r_builder.status_code == 302
+
+    with app.app_context():
+        conn = get_connection()
+        campus_id = conn.execute("SELECT id FROM documents WHERE filename = 'campus_notice.txt'").fetchone()["id"]
+        cse_id = conn.execute("SELECT id FROM documents WHERE filename = 'cse_only_notes.txt'").fetchone()["id"]
+        mb_doc = dict(conn.execute("SELECT * FROM documents WHERE filename = 'cse_ece_placement.txt'").fetchone())
+        conn.close()
+        assert mb_doc["access_policy"] == "organization_aitam and (department_cse or department_ece) and role_student"
+
+    # ECE student decrypts campus-wide & CSE+ECE files, but is denied CSE-only file
+    login_client(client, "ece.stu@adityatekkali.edu.in", "Password123")
+    dec_campus = client.get(f"/documents/{campus_id}/decrypt")
+    assert dec_campus.status_code == 200
+    assert dec_campus.data == b"Campus Notice"
+
+    dec_mb = client.get(f"/documents/{mb_doc['id']}/decrypt")
+    assert dec_mb.status_code == 200
+    assert dec_mb.data == b"CSE+ECE Placement Circular"
+
+    assert client.get(f"/documents/{cse_id}/decrypt").status_code == 403
+
+
+def test_13_admin_promotes_to_dean_and_leadership_policy_decryption(app, client):
+    from access_control.attributes import get_user_attribute_tokens
+
+    create_user_record(app, email="admin_lead@adityatekkali.edu.in", role="admin", organization="AITAM", department="Administration")
+    create_user_record(app, email="hod_lead@adityatekkali.edu.in", role="faculty", organization="AITAM", department="CSE")
+    target = create_user_record(app, email="dean_candidate@adityatekkali.edu.in", role="student", organization="AITAM", department="ECE")
+    create_user_record(app, email="stu_lead@adityatekkali.edu.in", role="student", organization="AITAM", department="CSE")
+
+    # Faculty uploads document with leadership policy
+    login_client(client, "hod_lead@adityatekkali.edu.in")
+    leadership_policy = "(organization_aitam and department_cse and role_faculty) or role_dean or role_principal or role_director"
+    _upload_doc(client, filename="leadership_audit.txt", content=b"AITAM Leadership & CSE Faculty Report", policy=leadership_policy)
+
+    with app.app_context():
+        conn = get_connection()
+        doc_id = conn.execute("SELECT id FROM documents WHERE filename = 'leadership_audit.txt'").fetchone()["id"]
+        conn.close()
+
+    # Admin promotes candidate to Role=Dean, Department=Administration
+    login_client(client, "admin_lead@adityatekkali.edu.in")
+    admin_html = client.get("/admin/")
+    assert admin_html.status_code == 200
+    assert b"CSE-AIML" in admin_html.data
+    assert b"Dean" in admin_html.data
+    csrf = extract_csrf(admin_html.data)
+
+    upd = client.post(
+        f"/admin/users/{target['id']}/attributes",
+        data={
+            "csrf_token": csrf,
+            "role": "dean",
+            "organization": "AITAM",
+            "department": "Administration",
+            "designation": "Dean",
+        },
+        follow_redirects=False,
+    )
+    assert upd.status_code == 302
+
+    with app.app_context():
+        conn = get_connection()
+        promoted = dict(conn.execute("SELECT * FROM users WHERE id = ?", (target["id"],)).fetchone())
+        conn.close()
+        assert promoted["role"] == "dean"
+        assert promoted["department"] == "Administration"
+        tokens = set(get_user_attribute_tokens(promoted))
+        assert "ROLE_DEAN" in tokens
+        assert "DEPARTMENT_ADMINISTRATION" in tokens
+
+    # Promoted Dean decrypts leadership-policy document cleanly
+    login_client(client, "dean_candidate@adityatekkali.edu.in")
+    dec_dean = client.get(f"/documents/{doc_id}/decrypt")
+    assert dec_dean.status_code == 200
+    assert dec_dean.data == b"AITAM Leadership & CSE Faculty Report"
+
+    # Student is still denied
+    login_client(client, "stu_lead@adityatekkali.edu.in")
+    assert client.get(f"/documents/{doc_id}/decrypt").status_code == 403

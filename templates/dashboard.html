@@ -8,7 +8,7 @@
     <h1>Welcome, {{ user.full_name or user.username }}</h1>
     <p>Attribute-Based Encrypted File Sharing</p>
     <div class="hero-actions">
-        {% if user.role in ['faculty', 'admin'] %}
+        {% if user.role in ['faculty', 'dean', 'principal', 'director', 'admin'] %}
         <a href="{{ url_for('documents.upload_file') }}" class="btn btn-light">+ Upload File</a>
         {% endif %}
         <a href="{{ url_for('documents.shared_documents') }}" class="btn btn-outline" style="background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(255,255,255,0.3);">Shared Files</a>

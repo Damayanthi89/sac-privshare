@@ -5,8 +5,23 @@ import sqlite3
 from models.database import get_connection
 
 
-ALLOWED_ROLES = {"admin", "faculty", "student"}
+AITAM_ACADEMIC_BRANCHES = [
+    "CSE",
+    "CSE-AIML",
+    "CSE-DS",
+    "IT",
+    "ECE",
+    "EEE",
+    "MECH",
+    "CIVIL",
+    "MBA",
+]
+AITAM_DEPARTMENTS = AITAM_ACADEMIC_BRANCHES + ["Administration"]
+
+ORDERED_ROLES = ["student", "faculty", "dean", "principal", "director", "admin"]
+ALLOWED_ROLES = set(ORDERED_ROLES)
 SELF_REGISTRATION_ROLES = {"student"}
+UPLOAD_CAPABLE_ROLES = {"faculty", "dean", "principal", "director", "admin"}
 PRIVILEGED_DESIGNATIONS = {
     "HOD",
     "DEAN",

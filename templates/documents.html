@@ -7,7 +7,7 @@
 <section class="hero">
     <h1>Owned Encrypted Files</h1>
     <p>Manage uploaded files, policies, and access requests.</p>
-    {% if user.role in ['faculty', 'admin'] %}
+    {% if user.role in ['faculty', 'dean', 'principal', 'director', 'admin'] %}
     <div class="hero-actions">
         <a href="{{ url_for('documents.upload_file') }}" class="btn btn-light">+ Upload File</a>
     </div>

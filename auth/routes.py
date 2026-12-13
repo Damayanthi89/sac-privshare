@@ -3,7 +3,11 @@
 import time
 from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
 
-from access_control.attributes import STANDARD_DESIGNATIONS_BY_ROLE, get_user_attribute_tokens
+from access_control.attributes import (
+    AITAM_ACADEMIC_BRANCHES,
+    STANDARD_DESIGNATIONS_BY_ROLE,
+    get_user_attribute_tokens,
+)
 from audit.logger import get_user_logs, log_event
 from auth.service import (
     AuthError,
@@ -62,6 +66,7 @@ def register():
                     "register.html",
                     error=exc.message,
                     form_data=form_data,
+                    academic_branches=AITAM_ACADEMIC_BRANCHES,
                     designations_by_role=STANDARD_DESIGNATIONS_BY_ROLE,
                 ),
                 exc.status_code,
@@ -70,6 +75,7 @@ def register():
     return render_template(
         "register.html",
         form_data={},
+        academic_branches=AITAM_ACADEMIC_BRANCHES,
         designations_by_role=STANDARD_DESIGNATIONS_BY_ROLE,
     )
 

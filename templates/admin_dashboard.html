@@ -78,7 +78,14 @@
                             {% endfor %}
                         </select>
                         <input type="text" name="organization" value="{{ u.organization }}" placeholder="Org" required>
-                        <input type="text" name="department" value="{{ u.department }}" placeholder="Dept" required>
+                        <select name="department" aria-label="Department" required>
+                            {% for dept in departments %}
+                            <option value="{{ dept }}" {{ 'selected' if u.department == dept else '' }}>{{ dept }}</option>
+                            {% endfor %}
+                            {% if u.department not in departments %}
+                            <option value="{{ u.department }}" selected>{{ u.department }}</option>
+                            {% endif %}
+                        </select>
                         <input type="text" name="designation" value="{{ u.designation }}" placeholder="Designation">
                         <button type="submit" class="btn btn-sm">Save &amp; Keygen</button>
                     </form>
