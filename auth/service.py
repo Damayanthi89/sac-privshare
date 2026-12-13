@@ -155,9 +155,15 @@ def register_new_user(
     if len(full_name_clean) < 2:
         raise AuthError("Full name must be at least 2 characters.", 400)
 
-    allowed_domains = current_app.config.get("ALLOWED_EMAIL_DOMAINS", [])
+    allowed_domains = current_app.config.get("ALLOWED_EMAIL_DOMAINS") or ["adityatekkali.edu.in"]
     try:
-        email_clean = validate_email(email, allowed_domains=allowed_domains)
+        email_clean = validate_email(email)
+        domain = email_clean.rsplit("@", 1)[1]
+        if domain not in {d.lower() for d in allowed_domains}:
+            raise AuthError(
+                "Only @adityatekkali.edu.in institutional emails are allowed.",
+                400,
+            )
         validate_password_strength(password)
         dept_clean = validate_org_or_dept(department, "Department")
     except ValidationError as exc:

@@ -50,12 +50,11 @@ def register():
                 designation=request.form.get("designation", ""),
             )
             session["pending_verification_email"] = user["email"]
-            if current_app.config.get("MAIL_DEV_MODE", True):
-                session["dev_verify_url"] = verify_url
-            else:
-                session.pop("dev_verify_url", None)
+            session.pop("dev_verify_url", None)
+            if current_app.config.get("TESTING"):
+                current_app.extensions["last_verify_url"] = verify_url
 
-            flash("Account created! Please verify your college email to activate your account.", "success")
+            flash("Account created! Check your @adityatekkali.edu.in inbox or contact System Admin.", "success")
             return redirect(url_for("auth.verify_notice"))
         except AuthError as exc:
             return (
@@ -77,13 +76,11 @@ def register():
 
 @auth_bp.route("/verify-notice", methods=["GET"])
 def verify_notice():
+    session.pop("dev_verify_url", None)
     pending_email = session.get("pending_verification_email", "")
-    dev_verify_url = session.get("dev_verify_url") if current_app.config.get("MAIL_DEV_MODE", True) else None
     return render_template(
         "verify_notice.html",
         pending_email=pending_email,
-        dev_verify_url=dev_verify_url,
-        mail_dev_mode=current_app.config.get("MAIL_DEV_MODE", True),
     )
 
 
@@ -146,12 +143,11 @@ def resend_verification():
     try:
         found, verify_url = resend_verification_for_email(email)
         session["pending_verification_email"] = email
-        if found and verify_url and current_app.config.get("MAIL_DEV_MODE", True):
-            session["dev_verify_url"] = verify_url
-        else:
-            session.pop("dev_verify_url", None)
+        session.pop("dev_verify_url", None)
+        if found and verify_url and current_app.config.get("TESTING"):
+            current_app.extensions["last_verify_url"] = verify_url
         flash(
-            "If an unverified account exists for that email, a fresh verification link has been sent.",
+            "Verification link sent if your @adityatekkali.edu.in account is pending verification.",
             "info",
         )
         return redirect(url_for("auth.verify_notice"))

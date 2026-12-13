@@ -9,7 +9,7 @@ from models.database import get_connection
 from tests.conftest import create_user_record, extract_csrf, login_client
 
 
-def _register_user(client, email="newuser@college.edu", role="student", designation="Student"):
+def _register_user(client, email="newuser@adityatekkali.edu.in", role="student", designation="Student"):
     reg_page = client.get("/register")
     csrf = extract_csrf(reg_page.data)
     return client.post(
@@ -20,7 +20,7 @@ def _register_user(client, email="newuser@college.edu", role="student", designat
             "email": email,
             "password": "Password123",
             "confirm_password": "Password123",
-            "organization": "A",
+            "organization": "AITAM",
             "department": "CSE",
             "role": role,
             "designation": designation,
@@ -30,25 +30,25 @@ def _register_user(client, email="newuser@college.edu", role="student", designat
 
 
 def test_01_user_registration_and_unverified_block(app, client):
-    resp = _register_user(client, email="alice@college.edu")
+    resp = _register_user(client, email="alice@adityatekkali.edu.in")
     assert resp.status_code == 302
     assert "/verify-notice" in resp.location
 
-    login_resp = login_client(client, "alice@college.edu", "Password123")
+    login_resp = login_client(client, "alice@adityatekkali.edu.in", "Password123")
     assert login_resp.status_code == 403
 
 
 def test_02_duplicate_email_rejection(client):
-    resp1 = _register_user(client, email="dup@college.edu")
+    resp1 = _register_user(client, email="dup@adityatekkali.edu.in")
     assert resp1.status_code == 302
 
-    resp2 = _register_user(client, email="dup@college.edu")
+    resp2 = _register_user(client, email="dup@adityatekkali.edu.in")
     assert resp2.status_code == 409
 
 
 def test_03_valid_login(app, client):
-    create_user_record(app, email="fac@college.edu", role="faculty", is_verified=1)
-    resp = login_client(client, "fac@college.edu")
+    create_user_record(app, email="fac@adityatekkali.edu.in", role="faculty", is_verified=1)
+    resp = login_client(client, "fac@adityatekkali.edu.in")
     assert resp.status_code == 302
     assert "/dashboard" in resp.location
 
@@ -57,8 +57,8 @@ def test_03_valid_login(app, client):
 
 
 def test_04_invalid_password_rejection(app, client):
-    create_user_record(app, email="user1@college.edu", role="student", is_verified=1)
-    resp = login_client(client, "user1@college.edu", "WrongPassword99")
+    create_user_record(app, email="user1@adityatekkali.edu.in", role="student", is_verified=1)
+    resp = login_client(client, "user1@adityatekkali.edu.in", "WrongPassword99")
     assert resp.status_code == 401
 
     with app.app_context():
@@ -72,11 +72,15 @@ def test_04_invalid_password_rejection(app, client):
 
 
 def test_05_email_verification_and_token_reuse_and_expiry(app, client):
-    _register_user(client, email="verifyme@college.edu")
+    _register_user(client, email="verifyme@adityatekkali.edu.in")
     notice = client.get("/verify-notice")
     assert notice.status_code == 200
+    # Verification link must NOT be exposed in the web UI
+    assert b"/verify-email/" not in notice.data
+    assert b"adityatekkali.edu.in" in notice.data
 
-    m = re.search(r"(/verify-email/[A-Za-z0-9_-]+)", notice.data.decode("utf-8"))
+    verify_url = app.extensions.get("last_verify_url", "")
+    m = re.search(r"(/verify-email/[A-Za-z0-9_-]+)", verify_url)
     assert m is not None
     verify_path = m.group(1)
 
@@ -87,13 +91,13 @@ def test_05_email_verification_and_token_reuse_and_expiry(app, client):
     v2 = client.get(verify_path, follow_redirects=False)
     assert v2.status_code == 400
 
-    login_resp = login_client(client, "verifyme@college.edu", "Password123")
+    login_resp = login_client(client, "verifyme@adityatekkali.edu.in", "Password123")
     assert login_resp.status_code == 302
 
-    create_user_record(app, email="expired@college.edu", is_verified=0)
+    create_user_record(app, email="expired@adityatekkali.edu.in", is_verified=0)
     with app.app_context():
         conn = get_connection()
-        uid = conn.execute("SELECT id FROM users WHERE email = 'expired@college.edu'").fetchone()["id"]
+        uid = conn.execute("SELECT id FROM users WHERE email = 'expired@adityatekkali.edu.in'").fetchone()["id"]
         expired_ts = (datetime.now(timezone.utc) - timedelta(minutes=10)).strftime("%Y-%m-%d %H:%M:%S")
         raw_tok = "expired-token-value-1234567890"
         conn.execute(
@@ -109,8 +113,8 @@ def test_05_email_verification_and_token_reuse_and_expiry(app, client):
 
 
 def test_06_logout(app, client):
-    create_user_record(app, email="logout@college.edu", is_verified=1)
-    login_client(client, "logout@college.edu")
+    create_user_record(app, email="logout@adityatekkali.edu.in", is_verified=1)
+    login_client(client, "logout@adityatekkali.edu.in")
 
     dash = client.get("/dashboard")
     csrf = extract_csrf(dash.data)
@@ -123,8 +127,8 @@ def test_06_logout(app, client):
 
 
 def test_07_expired_session_rejection(app, client):
-    create_user_record(app, email="timeout@college.edu", is_verified=1)
-    login_client(client, "timeout@college.edu")
+    create_user_record(app, email="timeout@adityatekkali.edu.in", is_verified=1)
+    login_client(client, "timeout@adityatekkali.edu.in")
 
     with client.session_transaction() as sess:
         sess["last_active"] = time.time() - (app.config["SESSION_TIMEOUT_SECONDS"] + 60)
@@ -135,8 +139,8 @@ def test_07_expired_session_rejection(app, client):
 
 
 def test_08_password_change_and_resend_rate_limit(app, client):
-    create_user_record(app, email="pwchange@college.edu", password="OldPassword1", is_verified=1)
-    login_client(client, "pwchange@college.edu", "OldPassword1")
+    create_user_record(app, email="pwchange@adityatekkali.edu.in", password="OldPassword1", is_verified=1)
+    login_client(client, "pwchange@adityatekkali.edu.in", "OldPassword1")
 
     prof = client.get("/profile")
     assert prof.status_code == 200
@@ -153,7 +157,7 @@ def test_08_password_change_and_resend_rate_limit(app, client):
         follow_redirects=False,
     )
     assert bad.status_code == 302
-    assert login_client(client, "pwchange@college.edu", "OldPassword1").status_code == 302
+    assert login_client(client, "pwchange@adityatekkali.edu.in", "OldPassword1").status_code == 302
 
     csrf = extract_csrf(client.get("/profile").data)
     good = client.post(
@@ -167,14 +171,51 @@ def test_08_password_change_and_resend_rate_limit(app, client):
         follow_redirects=False,
     )
     assert good.status_code == 302
-    assert login_client(client, "pwchange@college.edu", "OldPassword1").status_code == 401
-    assert login_client(client, "pwchange@college.edu", "NewPassword2").status_code == 302
+    assert login_client(client, "pwchange@adityatekkali.edu.in", "OldPassword1").status_code == 401
+    assert login_client(client, "pwchange@adityatekkali.edu.in", "NewPassword2").status_code == 302
 
-    create_user_record(app, email="unver_rl@college.edu", is_verified=0)
+    create_user_record(app, email="unver_rl@adityatekkali.edu.in", is_verified=0)
     with client.session_transaction() as sess:
         sess.clear()
     csrf = extract_csrf(client.get("/verify-notice").data)
-    r1 = client.post("/resend-verification", data={"csrf_token": csrf, "email": "unver_rl@college.edu"}, follow_redirects=False)
+    r1 = client.post("/resend-verification", data={"csrf_token": csrf, "email": "unver_rl@adityatekkali.edu.in"}, follow_redirects=False)
     assert r1.status_code == 302
-    r2 = client.post("/resend-verification", data={"csrf_token": csrf, "email": "unver_rl@college.edu"}, follow_redirects=False)
+    r2 = client.post("/resend-verification", data={"csrf_token": csrf, "email": "unver_rl@adityatekkali.edu.in"}, follow_redirects=False)
     assert r2.status_code == 429
+
+
+def test_09_non_institutional_email_rejected_and_admin_manual_verify(app, client):
+    for bad_email in ("fake@gmail.com", "user@example.com", "spoof@eviladityatekkali.edu.in"):
+        resp = _register_user(client, email=bad_email)
+        assert resp.status_code == 400
+        assert b"Only @adityatekkali.edu.in institutional emails are allowed." in resp.data
+
+    # Register valid AITAM email (case-insensitive) -> unverified until admin approves
+    ok_resp = _register_user(client, email="23A51A0547@ADITYATEKKALI.EDU.IN")
+    assert ok_resp.status_code == 302
+
+    assert login_client(client, "23a51a0547@adityatekkali.edu.in", "Password123").status_code == 403
+
+    create_user_record(app, email="admin@adityatekkali.edu.in", role="admin", organization="AITAM", department="Administration")
+    login_client(client, "admin@adityatekkali.edu.in")
+    admin_html = client.get("/admin/")
+    assert admin_html.status_code == 200
+    assert b"Verify" in admin_html.data
+
+    with app.app_context():
+        conn = get_connection()
+        stu_id = conn.execute(
+            "SELECT id FROM users WHERE email = '23a51a0547@adityatekkali.edu.in'"
+        ).fetchone()["id"]
+        conn.close()
+
+    csrf = extract_csrf(admin_html.data)
+    verify_resp = client.post(
+        f"/admin/users/{stu_id}/verify",
+        data={"csrf_token": csrf},
+        follow_redirects=False,
+    )
+    assert verify_resp.status_code == 302
+
+    # Now student login succeeds
+    assert login_client(client, "23a51a0547@adityatekkali.edu.in", "Password123").status_code == 302

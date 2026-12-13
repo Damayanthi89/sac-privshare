@@ -2,22 +2,18 @@
         <div class="alert alert-danger">{{ error }}</div>
         {% endif %}
 
-        {% if dev_verify_url %}
         <div class="info-box">
-            <strong>Local Dev Mode</strong><br>
-            <a href="{{ dev_verify_url }}" class="btn btn-sm btn-success" style="margin-top:8px;">Verify Email Now</a>
+            Verification link sent to your <strong>@adityatekkali.edu.in</strong> inbox (or contact System Admin for approval).
+            {% if pending_email %}
+            <br><span class="mono" style="display:inline-block; margin-top:6px;">{{ pending_email }}</span>
+            {% endif %}
         </div>
-        {% elif pending_email %}
-        <div class="info-box">
-            Verification link prepared for <strong>{{ pending_email }}</strong>.
-        </div>
-        {% endif %}
 
         <form method="POST" action="{{ url_for('auth.resend_verification') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="form-group">
                 <label for="resendEmail">College Email</label>
-                <input id="resendEmail" type="email" name="email" value="{{ pending_email or '' }}" placeholder="student@adityatekkali.edu.in" required>
+                <input id="resendEmail" type="email" name="email" value="{{ pending_email or '' }}" placeholder="23a51a0547@adityatekkali.edu.in" required>
             </div>
             <button type="submit" class="btn auth-button">Resend Verification Link</button>
         </form>

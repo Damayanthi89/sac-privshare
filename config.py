@@ -68,7 +68,7 @@ class Config:
     )
     ALLOWED_EMAIL_DOMAINS = [
         d.strip().lower()
-        for d in os.environ.get("ALLOWED_EMAIL_DOMAINS", "").split(",")
+        for d in os.environ.get("ALLOWED_EMAIL_DOMAINS", "adityatekkali.edu.in").split(",")
         if d.strip()
     ]
 
