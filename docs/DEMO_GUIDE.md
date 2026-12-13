@@ -9,26 +9,30 @@ python scripts/seed_demo.py
 python app.py
 ```
 
-### Demo Accounts (Password: `DemoPass@123`)
-| Role | Name / ID | Email | Attributes |
-|------|-----------|-------|------------|
-| **Admin** | System Admin | `admin@aitam.edu` | `ORGANIZATION_AITAM`, `DEPARTMENT_ADMINISTRATION`, `ROLE_ADMIN` |
-| **Faculty** | CSE Faculty | `faculty.cse@aitam.edu` | `ORGANIZATION_AITAM`, `DEPARTMENT_CSE`, `ROLE_FACULTY` |
-| **Student** | Damayanthi (`23A51A0547`) | `23a51a0547@aitam.edu` | `ORGANIZATION_AITAM`, `DEPARTMENT_CSE`, `ROLE_STUDENT` |
+### Seeded Accounts (Password: `DemoPass@123`)
+| Role | Name | Email | Attributes |
+|------|------|-------|------------|
+| **Faculty (CSE HOD)** | Dr. Ramesh (CSE HOD) | `ramesh@adityatekkali.edu.in` | `ORGANIZATION_AITAM`, `DEPARTMENT_CSE`, `ROLE_FACULTY` |
+| **Admin** | System Admin | `admin@adityatekkali.edu.in` | `ORGANIZATION_AITAM`, `DEPARTMENT_ADMINISTRATION`, `ROLE_ADMIN` |
 
-### Seeded CSE Academic Files
-| File | Policy | Student (`23A51A0547`) | CSE Faculty |
-|------|--------|------------------------|-------------|
-| `CNS_CPABE_Lecture_Notes.txt` | `(department_cse and role_student) or role_faculty` | Allowed | Allowed |
-| `CSE_Mid2_Question_Bank.txt` | `(department_cse and role_student) or role_faculty` | Allowed | Allowed |
-| `CSE_Faculty_Evaluation_Rubric.txt` | `department_cse and role_faculty` | Denied (403) | Allowed |
-| `Semester_Exam_Setter_Guidelines.txt` | `department_cse and role_faculty` | Denied (403) | Allowed |
+### Seeded Files (Owned by `ramesh@adityatekkali.edu.in`)
+- **7 Campus Files (`organization_aitam and (role_student or role_faculty)`)**:
+  - `2027 PONGAL HOLIDAYS.pdf`
+  - `SECOND SATURDAY HOLIDAY.pdf`
+  - `CSE_Result_ 4-1 Reg Only Grades Oct-2026.pdf`
+  - `IV-I B.Tech Honors Results.pdf`
+  - `05.12.2026 Instructions circular.pdf`
+  - `4-2 B.Tech Fee Fine CIRCULAR.pdf`
+  - `Project to Patent.jpeg`
+- **3 Confidential CSE Faculty Files (`organization_aitam and department_cse and role_faculty`)**:
+  - `AITAM_CSE_Confidential_Exam_Paper_Allotment.txt`
+  - `AITAM_CSE_NBA_SAR_Internal_Audit_Report.txt`
+  - `AITAM_CSE_Faculty_Workload_DPC_Minutes.txt`
 
 ---
 
 ## 2. Live Demonstration Flow
-1. **Landing Page (`/`)**: Present *Attribute-Based Encrypted File Sharing* (`BSW07 CP-ABE + AES-256-GCM`).
-2. **Faculty Upload & Encryption (`/login` -> `/upload`)**: Sign in as `faculty.cse@aitam.edu`, upload a document with a policy, and inspect encrypted `.abe` storage on disk.
-3. **Authorized Student Access (`/shared`)**: Sign in as `23a51a0547@aitam.edu` (Damayanthi); decrypt `CNS_CPABE_Lecture_Notes.txt` and `CSE_Mid2_Question_Bank.txt` successfully.
-4. **Unauthorized Rejection (`/shared`)**: Attempt to decrypt `CSE_Faculty_Evaluation_Rubric.txt` or `Semester_Exam_Setter_Guidelines.txt` as `23a51a0547@aitam.edu` -> `403 Access Denied — Attributes Do Not Match Policy` + `POLICY_MISMATCH_DENIED` audit log.
-5. **Admin Panel (`/admin/`)**: Sign in as `admin@aitam.edu` to inspect users, attributes, access requests, and filterable audit logs.
+1. **Student Self-Registration (`/register`)**: Register a new student account (`Organization = AITAM`, `Role = Student` enforced automatically); verify email via `/verify-notice`.
+2. **Student Access (`/shared`)**: Log in as the newly registered student; decrypt any of the 7 AITAM campus PDFs/JPEG (`200 OK`). Attempt to decrypt any of the 3 confidential CSE Faculty files -> blocked with `403 Access Denied — Attributes Do Not Match Policy` + `POLICY_MISMATCH_DENIED` audit log.
+3. **HOD / Faculty Access (`/login`)**: Log in as `ramesh@adityatekkali.edu.in`; decrypt all 10 files (`200 OK`) and upload new policy-protected files.
+4. **Admin Governance (`/admin/`)**: Log in as `admin@adityatekkali.edu.in` to promote a student to `Faculty`/`HOD` (regenerating their `.sk` key) and inspect audit logs.

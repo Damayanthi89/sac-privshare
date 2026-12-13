@@ -9,8 +9,8 @@
             <span class="logo-badge">🔐</span>
             <span>Priv<span>Share</span></span>
         </a>
-        <h1>Create Account</h1>
-        <p class="auth-description">Register to receive CP-ABE attribute credentials</p>
+        <h1>Student Registration</h1>
+        <p class="auth-description">AITAM Student Account (Organization: AITAM &bull; Role: Student)</p>
 
         {% if error %}
         <div class="alert alert-danger">{{ error }}</div>
@@ -22,12 +22,12 @@
             <div class="form-grid">
                 <div class="form-group">
                     <label for="regFullName">Full Name</label>
-                    <input id="regFullName" type="text" name="full_name" value="{{ form_data.get('full_name', '') }}" placeholder="Damayanthi" required>
+                    <input id="regFullName" type="text" name="full_name" value="{{ form_data.get('full_name', '') }}" placeholder="Student Name" required>
                 </div>
 
                 <div class="form-group">
                     <label for="regEmail">College Email</label>
-                    <input id="regEmail" type="email" name="email" value="{{ form_data.get('email', '') }}" placeholder="23a51a0547@aitam.edu" required>
+                    <input id="regEmail" type="email" name="email" value="{{ form_data.get('email', '') }}" placeholder="student@adityatekkali.edu.in" required>
                 </div>
             </div>
 
@@ -52,7 +52,7 @@
             <div class="form-grid">
                 <div class="form-group">
                     <label for="regOrg">Organization</label>
-                    <input id="regOrg" type="text" name="organization" value="{{ form_data.get('organization', 'AITAM') }}" placeholder="AITAM" required>
+                    <input id="regOrg" type="text" name="organization" value="AITAM" readonly>
                 </div>
 
                 <div class="form-group">
@@ -64,29 +64,17 @@
             <div class="form-grid">
                 <div class="form-group">
                     <label for="regRole">Role</label>
-                    <select id="regRole" name="role" required>
-                        <option value="">Select role</option>
-                        <option value="student" {{ 'selected' if form_data.get('role') == 'student' else '' }}>Student</option>
-                        <option value="faculty" {{ 'selected' if form_data.get('role') == 'faculty' else '' }}>Faculty</option>
-                    </select>
+                    <input id="regRole" type="text" name="role" value="student" readonly>
+                    <div class="form-hint">Public signup assigns Student role; Admin assigns Faculty/HOD.</div>
                 </div>
 
                 <div class="form-group">
-                    <label for="regDesignation">Designation (Optional)</label>
-                    <select id="regDesignation" name="designation">
-                        <option value="">Default</option>
-                        <option value="Student" {{ 'selected' if form_data.get('designation') == 'Student' else '' }}>Student</option>
-                        <option value="Research Scholar" {{ 'selected' if form_data.get('designation') == 'Research Scholar' else '' }}>Research Scholar</option>
-                        <option value="Lecturer" {{ 'selected' if form_data.get('designation') == 'Lecturer' else '' }}>Lecturer</option>
-                        <option value="Assistant Professor" {{ 'selected' if form_data.get('designation') == 'Assistant Professor' else '' }}>Assistant Professor</option>
-                        <option value="Associate Professor" {{ 'selected' if form_data.get('designation') == 'Associate Professor' else '' }}>Associate Professor</option>
-                        <option value="Professor" {{ 'selected' if form_data.get('designation') == 'Professor' else '' }}>Professor</option>
-                    </select>
-                    <div class="form-hint">Admin assigns HOD / Dean roles.</div>
+                    <label for="regDesignation">Designation</label>
+                    <input id="regDesignation" type="text" name="designation" value="Student" readonly>
                 </div>
             </div>
 
-            <button type="submit" class="btn auth-button">Create Account</button>
+            <button type="submit" class="btn auth-button">Register Student Account</button>
         </form>
 
         <p class="auth-footer">

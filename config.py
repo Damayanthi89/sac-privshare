@@ -74,7 +74,7 @@ class Config:
 
     LOG_LEVEL = os.environ.get("PRIVSHARE_LOG_LEVEL", "INFO")
     APP_ENV = os.environ.get("FLASK_ENV", os.environ.get("PRIVSHARE_ENV", "development"))
-    DEFAULT_POLICY = "department_cse and role_faculty"
+    DEFAULT_POLICY = "organization_aitam and department_cse and role_faculty"
 
 
 class DevelopmentConfig(Config):

@@ -1,0 +1,4 @@
+AITAM - CSE Mid-II Practice Question Bank
+Unit 3: Symmetric Ciphers & AES-GCM Authenticated Encryption
+Unit 4: Pairing-Based Cryptography & CP-ABE Access Trees
+Unit 5: Web Authentication, CSRF, and Audit Logging

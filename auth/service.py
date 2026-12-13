@@ -12,9 +12,7 @@ from flask import current_app, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from access_control.attributes import (
-    SELF_REGISTRATION_ROLES,
     get_user_attribute_tokens,
-    is_privileged_designation,
     sync_user_attributes,
 )
 from audit.logger import log_event
@@ -148,9 +146,9 @@ def register_new_user(
     email: str,
     password: str,
     confirm_password: str,
-    organization: str,
-    department: str,
-    role: str,
+    organization: str = "AITAM",
+    department: str = "CSE",
+    role: str = "student",
     designation: str = "",
 ) -> tuple[dict, str]:
     full_name_clean = sanitize_text(full_name, max_length=100)
@@ -161,7 +159,6 @@ def register_new_user(
     try:
         email_clean = validate_email(email, allowed_domains=allowed_domains)
         validate_password_strength(password)
-        org_clean = validate_org_or_dept(organization, "Organization")
         dept_clean = validate_org_or_dept(department, "Department")
     except ValidationError as exc:
         raise AuthError(str(exc), 400) from exc
@@ -169,18 +166,17 @@ def register_new_user(
     if password != confirm_password:
         raise AuthError("Password and confirm password do not match.", 400)
 
-    role_clean = (role or "").strip().lower()
-    if role_clean not in SELF_REGISTRATION_ROLES:
-        raise AuthError("Invalid role. Only Student or Faculty self-registration is permitted.", 400)
-
-    desig_clean = sanitize_text(designation, max_length=50)
-    if desig_clean and is_privileged_designation(desig_clean):
-        raise AuthError(
-            "Privileged designations (such as HOD, Dean, or Admin) cannot be self-assigned.",
-            403,
-        )
-    if not desig_clean:
-        desig_clean = "Faculty" if role_clean == "faculty" else "Student"
+    # Public self-registration is strictly locked to Organization=AITAM and Role=Student.
+    # Only an authenticated Admin (/admin/) can elevate a user to Faculty/HOD/Admin.
+    org_clean = "AITAM"
+    role_clean = "student"
+    desig_clean = "Student"
+    requested_role = (role or "").strip().lower()
+    requested_desig = sanitize_text(designation, max_length=50)
+    attempted_escalation = (
+        (requested_role and requested_role != "student")
+        or (requested_desig and requested_desig.lower() not in {"", "student"})
+    )
 
     conn = get_connection()
     try:
@@ -237,10 +233,11 @@ def register_new_user(
     verify_url = url_for("auth.verify_email", token=raw_token, _external=True)
     sent, mode = send_verification_email(email_clean, full_name_clean, verify_url)
 
+    escalation_note = " (non-student form input overridden)" if attempted_escalation else ""
     log_event(
         user_dict["id"],
         "REGISTER",
-        details=f"Registered ({role_clean}, {org_clean}/{dept_clean}); verification via {mode}",
+        details=f"Registered ({role_clean}, {org_clean}/{dept_clean}){escalation_note}; verification via {mode}",
         status="SUCCESS" if sent else "WARNING",
     )
     return user_dict, verify_url

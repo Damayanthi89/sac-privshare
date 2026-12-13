@@ -32,7 +32,7 @@
 
             <div class="form-group">
                 <label for="loginEmail">College Email</label>
-                <input id="loginEmail" type="text" name="email" value="{{ email or '' }}" placeholder="23a51a0547@aitam.edu" autocomplete="email" required>
+                <input id="loginEmail" type="text" name="email" value="{{ email or '' }}" placeholder="ramesh@adityatekkali.edu.in" autocomplete="email" required>
             </div>
 
             <div class="form-group">
@@ -50,15 +50,14 @@
         <div class="info-box" style="margin-top: 16px;">
             <strong style="display:block; margin-bottom:8px;">Demo Accounts (Quick Fill)</strong>
             <div class="btn-group">
-                <button type="button" class="btn btn-sm btn-outline" data-fill-email="admin@aitam.edu" data-fill-password="DemoPass@123">Admin</button>
-                <button type="button" class="btn btn-sm btn-outline" data-fill-email="faculty.cse@aitam.edu" data-fill-password="DemoPass@123">CSE Faculty</button>
-                <button type="button" class="btn btn-sm btn-outline" data-fill-email="23a51a0547@aitam.edu" data-fill-password="DemoPass@123">Student (23A51A0547)</button>
+                <button type="button" class="btn btn-sm btn-outline" data-fill-email="ramesh@adityatekkali.edu.in" data-fill-password="DemoPass@123">Dr. Ramesh (CSE HOD)</button>
+                <button type="button" class="btn btn-sm btn-outline" data-fill-email="admin@adityatekkali.edu.in" data-fill-password="DemoPass@123">System Admin</button>
             </div>
         </div>
         {% endif %}
 
         <p class="auth-footer">
-            New user? <a href="{{ url_for('auth.register') }}">Register</a>
+            New student? <a href="{{ url_for('auth.register') }}">Register</a>
             &bull; <a href="{{ url_for('auth.verify_notice') }}">Verify Email</a>
         </p>
     </div>

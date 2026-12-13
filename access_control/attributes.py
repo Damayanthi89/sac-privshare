@@ -6,7 +6,7 @@ from models.database import get_connection
 
 
 ALLOWED_ROLES = {"admin", "faculty", "student"}
-SELF_REGISTRATION_ROLES = {"faculty", "student"}
+SELF_REGISTRATION_ROLES = {"student"}
 PRIVILEGED_DESIGNATIONS = {
     "HOD",
     "DEAN",

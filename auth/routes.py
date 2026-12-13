@@ -33,10 +33,10 @@ def register():
         form_data = {
             "full_name": request.form.get("full_name", "").strip(),
             "email": request.form.get("email", "").strip(),
-            "organization": request.form.get("organization", "").strip(),
+            "organization": "AITAM",
             "department": request.form.get("department", "").strip(),
-            "role": request.form.get("role", "").strip().lower(),
-            "designation": request.form.get("designation", "").strip(),
+            "role": "student",
+            "designation": "Student",
         }
         try:
             user, verify_url = register_new_user(
@@ -44,10 +44,10 @@ def register():
                 email=form_data["email"],
                 password=request.form.get("password", ""),
                 confirm_password=request.form.get("confirm_password", ""),
-                organization=form_data["organization"],
+                organization="AITAM",
                 department=form_data["department"],
-                role=form_data["role"],
-                designation=form_data["designation"],
+                role=request.form.get("role", "student"),
+                designation=request.form.get("designation", ""),
             )
             session["pending_verification_email"] = user["email"]
             if current_app.config.get("MAIL_DEV_MODE", True):

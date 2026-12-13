@@ -14,22 +14,22 @@ _POLICY_PARSER = PolicyParser()
 
 POLICY_PRESETS = [
     {
-        "id": "cse_student_faculty",
-        "label": "CSE Student or Faculty",
-        "policy": "(department_cse and role_student) or role_faculty",
-        "description": "CSE Students and Faculty",
-    },
-    {
-        "id": "cse_faculty",
-        "label": "CSE Faculty Only",
-        "policy": "department_cse and role_faculty",
-        "description": "CSE Faculty only",
+        "id": "aitam_campus_all",
+        "label": "AITAM Campus (Student or Faculty)",
+        "policy": "organization_aitam and (role_student or role_faculty)",
+        "description": "All AITAM Students and Faculty",
     },
     {
         "id": "aitam_cse_faculty",
-        "label": "AITAM CSE Faculty",
+        "label": "AITAM CSE Faculty Only",
         "policy": "organization_aitam and department_cse and role_faculty",
         "description": "AITAM CSE Faculty only",
+    },
+    {
+        "id": "cse_student_faculty",
+        "label": "AITAM CSE (Student or Faculty)",
+        "policy": "organization_aitam and department_cse and (role_student or role_faculty)",
+        "description": "AITAM CSE Students and Faculty",
     },
     {
         "id": "cse_hod_only",

@@ -156,41 +156,71 @@ def test_07_admin_only_pages_reject_ordinary_users_and_admin_attribute_flow(app,
     assert dec.data == b"HOD Only Data"
 
 
-def test_08_self_registration_blocks_privileged_role_and_designation(client):
+def test_08_public_registration_locked_to_student_and_aitam(app, client):
+    from access_control.attributes import get_user_attribute_tokens
+
     reg_page = client.get("/register")
+    assert reg_page.status_code == 200
+    assert b'value="faculty"' not in reg_page.data.lower()
+    assert b'value="hod"' not in reg_page.data.lower()
     csrf = extract_csrf(reg_page.data)
 
+    # Attempt to self-assign admin role and foreign org
     r1 = client.post(
         "/register",
         data={
             "csrf_token": csrf,
-            "full_name": "Attacker",
-            "email": "att1@college.edu",
+            "full_name": "Student One",
+            "email": "stu_esc1@adityatekkali.edu.in",
             "password": "Password123",
             "confirm_password": "Password123",
-            "organization": "A",
+            "organization": "FOREIGN_ORG",
             "department": "CSE",
             "role": "admin",
-            "designation": "",
+            "designation": "HOD",
         },
+        follow_redirects=False,
     )
-    assert r1.status_code == 400
+    assert r1.status_code == 302
 
+    # Attempt to self-assign faculty role and HOD designation
     r2 = client.post(
         "/register",
         data={
             "csrf_token": csrf,
-            "full_name": "Attacker",
-            "email": "att2@college.edu",
+            "full_name": "Student Two",
+            "email": "stu_esc2@adityatekkali.edu.in",
             "password": "Password123",
             "confirm_password": "Password123",
-            "organization": "A",
+            "organization": "OTHER",
             "department": "CSE",
             "role": "faculty",
             "designation": "HOD",
         },
+        follow_redirects=False,
     )
-    assert r2.status_code == 403
+    assert r2.status_code == 302
+
+    with app.app_context():
+        conn = get_connection()
+        users = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM users WHERE email IN ('stu_esc1@adityatekkali.edu.in', 'stu_esc2@adityatekkali.edu.in')"
+            ).fetchall()
+        ]
+        conn.close()
+        assert len(users) == 2
+        for u in users:
+            assert u["role"] == "student"
+            assert u["organization"] == "AITAM"
+            assert u["designation"] == "Student"
+            tokens = set(get_user_attribute_tokens(u))
+            assert "ORGANIZATION_AITAM" in tokens
+            assert "ROLE_STUDENT" in tokens
+            assert "ROLE_FACULTY" not in tokens
+            assert "ROLE_ADMIN" not in tokens
+            assert "DESIGNATION_HOD" not in tokens
 
 
 def test_09_shared_listing_access_request_and_owner_delete(app, client):
