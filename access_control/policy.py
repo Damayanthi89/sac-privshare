@@ -14,28 +14,28 @@ _POLICY_PARSER = PolicyParser()
 
 POLICY_PRESETS = [
     {
-        "id": "dept_faculty",
-        "label": "Organization A + CSE Faculty Only",
-        "policy": "organization_a and department_cse and role_faculty",
-        "description": "Only Faculty members in Organization A, Department CSE can decrypt.",
+        "id": "cse_student_faculty",
+        "label": "CSE Student or Faculty",
+        "policy": "(department_cse and role_student) or role_faculty",
+        "description": "CSE Students and Faculty",
     },
     {
-        "id": "dept_all",
-        "label": "Organization A + CSE (Faculty or Student)",
-        "policy": "organization_a and department_cse and (role_faculty or role_student)",
-        "description": "Shared with both Faculty and Students in Organization A, CSE.",
+        "id": "cse_faculty",
+        "label": "CSE Faculty Only",
+        "policy": "department_cse and role_faculty",
+        "description": "CSE Faculty only",
+    },
+    {
+        "id": "aitam_cse_faculty",
+        "label": "AITAM CSE Faculty",
+        "policy": "organization_aitam and department_cse and role_faculty",
+        "description": "AITAM CSE Faculty only",
     },
     {
         "id": "cse_hod_only",
-        "label": "Organization A + CSE + HOD Designation",
-        "policy": "organization_a and department_cse and designation_hod",
-        "description": "Restricted strictly to the CSE Head of Department.",
-    },
-    {
-        "id": "faculty_or_hod",
-        "label": "Organization A + (CSE Faculty or HOD)",
-        "policy": "organization_a and ((department_cse and role_faculty) or designation_hod)",
-        "description": "Accessible to CSE Faculty or any HOD in Organization A.",
+        "label": "AITAM CSE HOD Only",
+        "policy": "organization_aitam and department_cse and designation_hod",
+        "description": "CSE Head of Department",
     },
 ]
 

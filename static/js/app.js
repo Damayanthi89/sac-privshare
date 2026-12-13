@@ -25,6 +25,15 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
+    document.querySelectorAll("[data-fill-email]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const emailInput = document.getElementById("loginEmail");
+            const pwInput = document.getElementById("loginPassword");
+            if (emailInput) emailInput.value = btn.getAttribute("data-fill-email") || "";
+            if (pwInput) pwInput.value = btn.getAttribute("data-fill-password") || "";
+        });
+    });
+
     const modal = document.getElementById("confirmModal");
     const modalMsg = document.getElementById("confirmModalMessage");
     const modalCancel = document.getElementById("confirmModalCancel");
@@ -161,7 +170,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (uploadForm && uploadSubmitBtn && uploadProgressWrap && uploadProgressBar) {
         uploadForm.addEventListener("submit", () => {
             uploadSubmitBtn.disabled = true;
-            uploadSubmitBtn.textContent = "Encrypting with CP-ABE & AES-256-GCM...";
+            uploadSubmitBtn.textContent = "Encrypting...";
             uploadProgressWrap.classList.add("active");
             uploadProgressBar.style.width = "75%";
         });

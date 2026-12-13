@@ -1,57 +1,55 @@
 {% extends "base.html" %}
 
 {% block title %}Dashboard | PrivShare{% endblock %}
-{% block heading %}Security Dashboard{% endblock %}
+{% block heading %}Dashboard{% endblock %}
 
 {% block content %}
 <section class="hero">
     <h1>Welcome, {{ user.full_name or user.username }}</h1>
-    <p>
-        Your documents are protected with genuine BSW07 CP-ABE key encapsulation and AES-256-GCM authenticated encryption.
-    </p>
+    <p>Attribute-Based Encrypted File Sharing</p>
     <div class="hero-actions">
         {% if user.role in ['faculty', 'admin'] %}
-        <a href="{{ url_for('documents.upload_file') }}" class="btn btn-light">+ Upload &amp; Encrypt Document</a>
+        <a href="{{ url_for('documents.upload_file') }}" class="btn btn-light">+ Upload File</a>
         {% endif %}
-        <a href="{{ url_for('documents.shared_documents') }}" class="btn btn-outline" style="background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(255,255,255,0.3);">Browse Shared Documents</a>
+        <a href="{{ url_for('documents.shared_documents') }}" class="btn btn-outline" style="background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(255,255,255,0.3);">Shared Files</a>
         {% if user.role == 'admin' %}
-        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline" style="background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(255,255,255,0.3);">Open Admin Console</a>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline" style="background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(255,255,255,0.3);">Admin Panel</a>
         {% endif %}
     </div>
 </section>
 
 <div class="grid-4">
     <div class="card">
-        <h3>Owned Documents</h3>
+        <h3>My Files</h3>
         <div class="stat">{{ total_documents }}</div>
-        <p>Encrypted files uploaded by you</p>
+        <p>Uploaded by you</p>
     </div>
     <div class="card">
-        <h3>Accessible Shared</h3>
+        <h3>Accessible Files</h3>
         <div class="stat">{{ accessible_documents }}</div>
-        <p>Of {{ total_shared }} shared docs matching your policy</p>
+        <p>Of {{ total_shared }} shared files</p>
     </div>
     <div class="card">
-        <h3>Identity &amp; Role</h3>
+        <h3>Role &amp; Dept</h3>
         <div class="stat" style="font-size: 22px;">{{ user.role|title }}</div>
-        <p>{{ user.organization|upper }} &bull; {{ user.department|upper }}{% if user.designation %} &bull; {{ user.designation }}{% endif %}</p>
+        <p>{{ user.organization|upper }} &bull; {{ user.department|upper }}</p>
     </div>
     <div class="card">
-        <h3>Security Status</h3>
+        <h3>Security</h3>
         <div style="margin: 10px 0 6px;">
             {% if user.is_verified %}
-            <span class="badge badge-success">✓ Email Verified</span>
+            <span class="badge badge-success">✓ Verified</span>
             {% else %}
             <span class="badge badge-warning">Unverified</span>
             {% endif %}
-            <span class="badge badge-primary">BSW07 Key Active</span>
+            <span class="badge badge-primary">CP-ABE Key Ready</span>
         </div>
-        <p>AES-256-GCM + SHA-256 KDF</p>
+        <p>BSW07 + AES-256-GCM</p>
     </div>
 </div>
 
 <div class="card">
-    <h3>Your Active CP-ABE Attribute Credentials</h3>
+    <h3>Your Attributes</h3>
     <div class="attr-list">
         {% for attr in user_attributes %}
         <span class="attr-pill">{{ attr }}</span>
@@ -60,7 +58,7 @@
 </div>
 
 <div class="section-title">
-    <span>Recent Owned Documents</span>
+    <span>Recent Files</span>
     <a href="{{ url_for('documents.my_documents') }}" class="btn btn-sm btn-outline">View All</a>
 </div>
 
@@ -69,11 +67,11 @@
     <table>
         <thead>
             <tr>
-                <th>Document</th>
-                <th>Access Policy</th>
+                <th>File</th>
+                <th>Policy</th>
                 <th>Uploaded</th>
                 <th>Status</th>
-                <th>Actions</th>
+                <th>Action</th>
             </tr>
         </thead>
         <tbody>
@@ -95,16 +93,15 @@
     </table>
     {% else %}
     <div class="empty-state">
-        <div class="empty-state-icon">📁</div>
-        <p>You have not uploaded any documents yet.</p>
+        <p>No files uploaded yet.</p>
     </div>
     {% endif %}
 </div>
 
 <div class="section-title">
-    <span>Recent Security Activity</span>
+    <span>Recent Activity</span>
     {% if user.role == 'admin' %}
-    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-sm btn-outline">Full Audit Log</a>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-sm btn-outline">All Logs</a>
     {% endif %}
 </div>
 
@@ -114,10 +111,10 @@
         <thead>
             <tr>
                 <th>Action</th>
-                <th>Target / Document</th>
+                <th>File</th>
                 <th>Status</th>
                 <th>Details</th>
-                <th>Timestamp</th>
+                <th>Time</th>
             </tr>
         </thead>
         <tbody>
@@ -138,7 +135,7 @@
     </table>
     {% else %}
     <div class="empty-state">
-        <p>No security activity recorded yet.</p>
+        <p>No activity recorded yet.</p>
     </div>
     {% endif %}
 </div>

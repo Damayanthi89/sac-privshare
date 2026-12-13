@@ -1,14 +1,12 @@
 {% extends "base.html" %}
 
-{% block title %}Upload Document | PrivShare{% endblock %}
-{% block heading %}Upload &amp; Encrypt Document{% endblock %}
+{% block title %}Upload | PrivShare{% endblock %}
+{% block heading %}Upload File{% endblock %}
 
 {% block content %}
 <section class="hero">
-    <h1>Encrypt &amp; Share Confidential Files</h1>
-    <p>
-        Files are encrypted server-side with a fresh random AES-256-GCM key, and the key material is protected under your chosen BSW07 CP-ABE access policy.
-    </p>
+    <h1>Upload &amp; Encrypt File</h1>
+    <p>BSW07 CP-ABE Policy Key &bull; AES-256-GCM Encryption</p>
 </section>
 
 <div class="form-card">
@@ -20,28 +18,26 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <div class="form-group">
-            <label for="fileInput">Select Document (Max {{ max_upload_mb }} MB)</label>
+            <label for="fileInput">Select File (Max {{ max_upload_mb }} MB)</label>
             <div class="dropzone" id="dropzone">
-                <p style="font-weight: 600; margin-bottom: 8px;">Drag &amp; drop a file here, or choose from your computer</p>
+                <p style="font-weight: 600; margin-bottom: 8px;">Drop file or browse</p>
                 <input id="fileInput" type="file" name="file" required>
-                <div class="form-hint">
-                    Allowed extensions: {{ allowed_extensions | join(', ') }}
-                </div>
+                <div class="form-hint">{{ allowed_extensions | join(', ') }}</div>
             </div>
             <div id="fileMetaBox" class="info-box" style="display: none;"></div>
         </div>
 
         <div class="form-group">
-            <label for="policyModeSelect">Access Policy Configuration</label>
+            <label for="policyModeSelect">Policy Mode</label>
             <select id="policyModeSelect" name="policy_mode">
-                <option value="preset" selected>Choose Recommended Policy Preset</option>
-                <option value="builder">Build Policy from Attributes</option>
-                <option value="custom">Write Custom Boolean CP-ABE Expression</option>
+                <option value="preset" selected>Preset Policy</option>
+                <option value="builder">Attribute Builder</option>
+                <option value="custom">Custom Expression</option>
             </select>
         </div>
 
         <div id="policyPresetPanel" class="form-group">
-            <label for="policyPresetSelect">Policy Preset</label>
+            <label for="policyPresetSelect">Select Policy</label>
             <select id="policyPresetSelect">
                 {% for preset in presets %}
                 <option value="{{ preset.policy }}" {{ 'selected' if preset.policy == policy else '' }}>
@@ -54,17 +50,17 @@
         <div id="policyBuilderPanel" style="display: none;">
             <div class="form-grid">
                 <div class="form-group">
-                    <label for="policyOrg">Required Organization</label>
-                    <input id="policyOrg" type="text" name="policy_org" value="{{ user.organization }}" placeholder="e.g. A">
+                    <label for="policyOrg">Organization</label>
+                    <input id="policyOrg" type="text" name="policy_org" value="{{ user.organization }}" placeholder="AITAM">
                 </div>
                 <div class="form-group">
-                    <label for="policyDept">Required Department</label>
-                    <input id="policyDept" type="text" name="policy_dept" value="{{ user.department }}" placeholder="e.g. CSE">
+                    <label for="policyDept">Department</label>
+                    <input id="policyDept" type="text" name="policy_dept" value="{{ user.department }}" placeholder="CSE">
                 </div>
             </div>
 
             <div class="form-group">
-                <label>Permitted Roles (OR-combined)</label>
+                <label>Allowed Roles</label>
                 <div class="checkbox-row">
                     <label class="checkbox-pill"><input type="checkbox" name="policy_roles" value="faculty" checked> Faculty</label>
                     <label class="checkbox-pill"><input type="checkbox" name="policy_roles" value="student"> Student</label>
@@ -73,7 +69,7 @@
             </div>
 
             <div class="form-group">
-                <label>Optional Designation Constraint</label>
+                <label>Designation (Optional)</label>
                 <div class="checkbox-row">
                     <label class="checkbox-pill"><input type="checkbox" name="policy_designations" value="hod"> HOD</label>
                     <label class="checkbox-pill"><input type="checkbox" name="policy_designations" value="professor"> Professor</label>
@@ -82,10 +78,10 @@
         </div>
 
         <div id="policyCustomPanel" class="form-group">
-            <label for="accessPolicyInput">CP-ABE Access Policy Expression</label>
-            <input id="accessPolicyInput" type="text" name="access_policy" value="{{ policy }}" class="mono" placeholder="organization_a and department_cse and role_faculty">
+            <label for="accessPolicyInput">Access Policy</label>
+            <input id="accessPolicyInput" type="text" name="access_policy" value="{{ policy }}" class="mono" placeholder="department_cse and role_faculty">
             <div class="btn-group" style="margin-top: 8px;">
-                <button type="button" id="validatePolicyBtn" class="btn btn-sm btn-outline">Validate Policy Syntax</button>
+                <button type="button" id="validatePolicyBtn" class="btn btn-sm btn-outline">Validate Policy</button>
             </div>
             <div id="policyValidateFeedback" style="margin-top: 8px;"></div>
         </div>
@@ -93,7 +89,7 @@
         <div class="form-group">
             <label class="checkbox-pill">
                 <input type="checkbox" name="is_private">
-                <span><strong>Private (Owner Only)</strong> — block all other users from viewing or decrypting this document</span>
+                <span><strong>Private (Owner Only)</strong></span>
             </label>
         </div>
 
@@ -101,12 +97,7 @@
             <div class="progress-bar-bg">
                 <div id="uploadProgressBar" class="progress-bar-fill"></div>
             </div>
-            <div class="form-hint">Running BSW07 CP-ABE key encapsulation &amp; AES-256-GCM encryption...</div>
-        </div>
-
-        <div class="info-box">
-            <strong>Cryptographic Pipeline:</strong>
-            Random GT Secret &rarr; BSW07 CP-ABE (BN254) &rarr; SHA-256 Key Derivation &rarr; AES-256-GCM Authenticated Encryption.
+            <div class="form-hint">Encrypting...</div>
         </div>
 
         <div class="btn-group">

@@ -331,11 +331,11 @@ def decrypt_document_for_user(doc_id: int, user: dict) -> tuple[bytes, dict]:
             "POLICY_MISMATCH_DENIED",
             filename=doc["filename"],
             document_id=doc["id"],
-            details="Access denied: user CP-ABE attributes do not satisfy policy",
+            details="Access Denied — Attributes Do Not Match Policy",
             status="DENIED",
         )
         raise DocumentError(
-            "Access denied: your attributes do not satisfy this document's CP-ABE access policy.",
+            "Access Denied — Attributes Do Not Match Policy",
             403,
         ) from exc
     except DecryptionVerificationError as exc:
@@ -344,11 +344,11 @@ def decrypt_document_for_user(doc_id: int, user: dict) -> tuple[bytes, dict]:
             "DECRYPTION_FAILURE",
             filename=doc["filename"],
             document_id=doc["id"],
-            details="AES-256-GCM authentication tag verification failed",
+            details="Decryption Failed — Integrity Check Error",
             status="FAILURE",
         )
         raise DocumentError(
-            "Decryption failed: ciphertext integrity verification failed.",
+            "Decryption Failed — File Integrity Verification Failed",
             403,
         ) from exc
 
@@ -357,7 +357,7 @@ def decrypt_document_for_user(doc_id: int, user: dict) -> tuple[bytes, dict]:
         "DECRYPTION_SUCCESS",
         filename=doc["filename"],
         document_id=doc["id"],
-        details="CP-ABE policy satisfied and AES-256-GCM tag verified",
+        details="Policy Matched — File Decrypted",
         status="SUCCESS",
     )
     return plaintext, doc

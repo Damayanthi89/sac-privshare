@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}PrivShare | Attribute-Based Encrypted Data Sharing{% endblock %}
+{% block title %}PrivShare | Attribute-Based Encrypted File Sharing{% endblock %}
 
 {% block public_content %}
 <nav class="public-nav">
@@ -10,71 +10,42 @@
     </a>
     <div class="btn-group">
         <a href="{{ url_for('auth.login') }}" class="btn btn-outline">Login</a>
-        <a href="{{ url_for('auth.register') }}" class="btn">Create Account</a>
+        <a href="{{ url_for('auth.register') }}" class="btn">Register</a>
     </div>
 </nav>
 
 <div class="landing-wrap">
     <section class="landing-hero">
         <div>
-            <h1>Cryptographic Access Control for Confidential Institutional Data</h1>
-            <p>
-                PrivShare protects sensitive academic and personal documents with
-                <strong>Hybrid Encryption</strong> combining <strong>BSW07 Ciphertext-Policy Attribute-Based Encryption (CP-ABE)</strong>
-                and <strong>AES-256-GCM</strong> authenticated encryption.
-            </p>
+            <h1>Attribute-Based Encrypted File Sharing</h1>
+            <p>BSW07 CP-ABE Policy Keys &bull; AES-256-GCM File Encryption</p>
             <div class="btn-group">
-                <a href="{{ url_for('auth.register') }}" class="btn btn-light">Get Started</a>
-                <a href="{{ url_for('auth.login') }}" class="btn btn-outline" style="background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.28);">Sign In</a>
+                <a href="{{ url_for('auth.login') }}" class="btn btn-light">Sign In</a>
+                <a href="{{ url_for('auth.register') }}" class="btn btn-outline" style="background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.28);">Create Account</a>
             </div>
         </div>
 
         <div class="arch-panel">
-            <h3 style="margin-bottom: 12px; font-size: 16px;">Hybrid Security Architecture</h3>
-            <div class="arch-step"><strong>1.</strong> Document encrypted with random 256-bit AES-GCM key + 96-bit nonce.</div>
-            <div class="arch-step"><strong>2.</strong> Key material encapsulated under a BSW07 CP-ABE boolean policy.</div>
-            <div class="arch-step"><strong>3.</strong> User attributes (Organization, Department, Role, Designation) govern decryption.</div>
-            <div class="arch-step"><strong>4.</strong> Tampered ciphertexts or policy mismatches are cryptographically rejected &amp; audited.</div>
+            <h3 style="margin-bottom: 10px; font-size: 15px;">Encryption Pipeline</h3>
+            <div class="arch-step"><strong>1.</strong> Encrypt file with random AES-256-GCM key</div>
+            <div class="arch-step"><strong>2.</strong> Lock key under BSW07 CP-ABE policy</div>
+            <div class="arch-step"><strong>3.</strong> Match user attributes to decrypt</div>
+            <div class="arch-step"><strong>4.</strong> Audit all access and rejections</div>
         </div>
     </section>
 
-    <h2 class="section-title">Key Capabilities</h2>
-    <div class="grid">
+    <div class="grid" style="margin-top: 24px;">
         <div class="card">
-            <h3>🔑 Genuine BSW07 CP-ABE</h3>
-            <p>Built on Charm-Crypto and PBC BN254 pairings. Access policies are enforced mathematically inside the ciphertext—never just in UI visibility.</p>
+            <h3>🔑 Policy-Locked Keys</h3>
+            <p>Access enforced by Organization, Department, and Role attributes.</p>
         </div>
         <div class="card">
-            <h3>🛡 AES-256-GCM Integrity</h3>
-            <p>Every file receives an independent random GT secret, SHA-256 derived 256-bit key, and GCM authentication tag to detect tampering.</p>
+            <h3>🛡 Tamper Detection</h3>
+            <p>AES-256-GCM tag verification rejects modified ciphertexts.</p>
         </div>
         <div class="card">
-            <h3>📋 Full Security Audit Trail</h3>
-            <p>Append-only SQLite logging tracks registrations, logins, uploads, decryptions, policy rejections, attribute updates, and admin actions.</p>
-        </div>
-    </div>
-
-    <h2 class="section-title">How PrivShare Works</h2>
-    <div class="grid-4">
-        <div class="card">
-            <span class="badge badge-primary">Step 1</span>
-            <h3 style="margin-top: 10px;">Verified Identity</h3>
-            <p>Users register with their college email, complete token verification, and receive attribute-bound CP-ABE keys.</p>
-        </div>
-        <div class="card">
-            <span class="badge badge-primary">Step 2</span>
-            <h3 style="margin-top: 10px;">Policy Encryption</h3>
-            <p>Faculty upload documents and define fine-grained boolean policies (e.g., <span class="mono">organization_a and department_cse and role_faculty</span>).</p>
-        </div>
-        <div class="card">
-            <span class="badge badge-primary">Step 3</span>
-            <h3 style="margin-top: 10px;">Authorized Sharing</h3>
-            <p>Only users whose verified attributes satisfy the policy tree can recover the key and pass AES-GCM tag verification.</p>
-        </div>
-        <div class="card">
-            <span class="badge badge-primary">Step 4</span>
-            <h3 style="margin-top: 10px;">Governance &amp; Audit</h3>
-            <p>Administrators manage roles, privileged designations like HOD, access requests, and system-wide audit logs.</p>
+            <h3>📋 Audit Logs</h3>
+            <p>Every upload, decryption, and denied access is logged.</p>
         </div>
     </div>
 </div>

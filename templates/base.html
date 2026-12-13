@@ -30,35 +30,35 @@
             <span>Priv<span>Share</span></span>
         </a>
 
-        <div class="nav-label">Workspace</div>
+        <div class="nav-label">Files</div>
         <a href="{{ url_for('documents.dashboard') }}" class="nav-link {{ 'active' if request.endpoint == 'documents.dashboard' else '' }}">
             ◈ Dashboard
         </a>
         {% if session.get('role') in ['faculty', 'admin'] %}
         <a href="{{ url_for('documents.upload_file') }}" class="nav-link {{ 'active' if request.endpoint == 'documents.upload_file' else '' }}">
-            ↑ Upload Document
+            ↑ Upload File
         </a>
         {% endif %}
         <a href="{{ url_for('documents.my_documents') }}" class="nav-link {{ 'active' if request.endpoint in ['documents.my_documents', 'documents.document_detail'] else '' }}">
-            ▤ My Documents
+            ▤ My Files
         </a>
         <a href="{{ url_for('documents.shared_documents') }}" class="nav-link {{ 'active' if request.endpoint == 'documents.shared_documents' else '' }}">
-            ⇄ Shared With Me
+            ⇄ Shared Files
         </a>
 
-        <div class="nav-label">Security &amp; Policy</div>
+        <div class="nav-label">Access Control</div>
         <a href="{{ url_for('documents.access_policy') }}" class="nav-link {{ 'active' if request.endpoint == 'documents.access_policy' else '' }}">
-            ◉ Access Policies
+            ◉ Policies
         </a>
         {% if session.get('role') == 'admin' %}
         <a href="{{ url_for('admin.dashboard') }}" class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('admin.') else '' }}">
-            ⚙ Admin Dashboard
+            ⚙ Admin Panel
         </a>
         {% endif %}
 
         <div class="nav-label">Account</div>
         <a href="{{ url_for('auth.profile') }}" class="nav-link {{ 'active' if request.endpoint == 'auth.profile' else '' }}">
-            ◯ My Profile
+            ◯ Profile
         </a>
 
         <form method="POST" action="{{ url_for('auth.logout') }}">
@@ -89,7 +89,7 @@
 <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
     <div class="modal-card">
         <h3 id="confirmModalTitle">Confirm Action</h3>
-        <p id="confirmModalMessage">Are you sure you want to continue?</p>
+        <p id="confirmModalMessage">Proceed?</p>
         <div class="btn-group" style="justify-content: flex-end;">
             <button type="button" class="btn btn-outline" id="confirmModalCancel">Cancel</button>
             <button type="button" class="btn btn-danger" id="confirmModalProceed">Confirm</button>

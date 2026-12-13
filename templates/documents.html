@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 
-{% block title %}My Documents | PrivShare{% endblock %}
-{% block heading %}My Documents{% endblock %}
+{% block title %}My Files | PrivShare{% endblock %}
+{% block heading %}My Files{% endblock %}
 
 {% block content %}
 <section class="hero">
-    <h1>Owned Encrypted Documents</h1>
-    <p>Inspect encryption metadata, access policies, and download or permanently delete documents you own.</p>
+    <h1>Owned Encrypted Files</h1>
+    <p>Manage uploaded files, policies, and access requests.</p>
     {% if user.role in ['faculty', 'admin'] %}
     <div class="hero-actions">
-        <a href="{{ url_for('documents.upload_file') }}" class="btn btn-light">+ Upload Document</a>
+        <a href="{{ url_for('documents.upload_file') }}" class="btn btn-light">+ Upload File</a>
     </div>
     {% endif %}
 </section>
@@ -19,10 +19,10 @@
     <table>
         <thead>
             <tr>
-                <th>Document</th>
+                <th>File</th>
                 <th>Size / Type</th>
                 <th>Owner</th>
-                <th>Access Policy</th>
+                <th>Policy</th>
                 <th>Visibility</th>
                 <th>Uploaded</th>
                 <th>Actions</th>
@@ -45,7 +45,7 @@
                     {% if doc.is_private %}
                     <span class="badge badge-warning">Private</span>
                     {% else %}
-                    <span class="badge badge-info">Shared via Policy</span>
+                    <span class="badge badge-info">Shared</span>
                     {% endif %}
                 </td>
                 <td>{{ doc.uploaded_at }}</td>
@@ -53,7 +53,7 @@
                     <div class="btn-group">
                         <a href="{{ url_for('documents.document_detail', doc_id=doc.id) }}" class="btn btn-sm btn-outline">Details</a>
                         <a href="{{ url_for('documents.decrypt_by_id', doc_id=doc.id) }}" class="btn btn-sm">Decrypt</a>
-                        <form method="POST" action="{{ url_for('documents.delete_document', doc_id=doc.id) }}" data-confirm="Permanently delete '{{ doc.filename }}' and its encrypted package?">
+                        <form method="POST" action="{{ url_for('documents.delete_document', doc_id=doc.id) }}" data-confirm="Delete '{{ doc.filename }}'?">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-sm btn-danger">Delete</button>
                         </form>
@@ -65,19 +65,18 @@
     </table>
     {% else %}
     <div class="empty-state">
-        <div class="empty-state-icon">🔐</div>
-        <p>No owned documents yet.</p>
+        <p>No files uploaded yet.</p>
     </div>
     {% endif %}
 </div>
 
 {% if owner_requests %}
-<h3 class="section-title">Access Requests for Your Documents</h3>
+<h3 class="section-title">Access Requests</h3>
 <div class="table-wrap">
     <table>
         <thead>
             <tr>
-                <th>Document</th>
+                <th>File</th>
                 <th>Requester</th>
                 <th>Role / Dept</th>
                 <th>Reason</th>

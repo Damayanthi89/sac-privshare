@@ -9,8 +9,8 @@
             <span class="logo-badge">🔐</span>
             <span>Priv<span>Share</span></span>
         </a>
-        <h1>Create Your Account</h1>
-        <p class="auth-description">Register your academic identity for attribute-based access control.</p>
+        <h1>Create Account</h1>
+        <p class="auth-description">Register to receive CP-ABE attribute credentials</p>
 
         {% if error %}
         <div class="alert alert-danger">{{ error }}</div>
@@ -22,12 +22,12 @@
             <div class="form-grid">
                 <div class="form-group">
                     <label for="regFullName">Full Name</label>
-                    <input id="regFullName" type="text" name="full_name" value="{{ form_data.get('full_name', '') }}" placeholder="Dr. Asha Verma" required>
+                    <input id="regFullName" type="text" name="full_name" value="{{ form_data.get('full_name', '') }}" placeholder="Damayanthi" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="regEmail">College Email Address</label>
-                    <input id="regEmail" type="email" name="email" value="{{ form_data.get('email', '') }}" placeholder="asha.verma@college.edu" required>
+                    <label for="regEmail">College Email</label>
+                    <input id="regEmail" type="email" name="email" value="{{ form_data.get('email', '') }}" placeholder="23a51a0547@aitam.edu" required>
                 </div>
             </div>
 
@@ -43,7 +43,7 @@
                 <div class="form-group">
                     <label for="regConfirmPassword">Confirm Password</label>
                     <div class="input-with-toggle">
-                        <input id="regConfirmPassword" type="password" name="confirm_password" minlength="8" placeholder="Re-enter password" required>
+                        <input id="regConfirmPassword" type="password" name="confirm_password" minlength="8" placeholder="Confirm password" required>
                         <button type="button" class="toggle-pw-btn" data-toggle-password="regConfirmPassword">Show</button>
                     </div>
                 </div>
@@ -52,12 +52,12 @@
             <div class="form-grid">
                 <div class="form-group">
                     <label for="regOrg">Organization</label>
-                    <input id="regOrg" type="text" name="organization" value="{{ form_data.get('organization', 'A') }}" placeholder="e.g. A" required>
+                    <input id="regOrg" type="text" name="organization" value="{{ form_data.get('organization', 'AITAM') }}" placeholder="AITAM" required>
                 </div>
 
                 <div class="form-group">
                     <label for="regDept">Department</label>
-                    <input id="regDept" type="text" name="department" value="{{ form_data.get('department', 'CSE') }}" placeholder="e.g. CSE" required>
+                    <input id="regDept" type="text" name="department" value="{{ form_data.get('department', 'CSE') }}" placeholder="CSE" required>
                 </div>
             </div>
 
@@ -74,7 +74,7 @@
                 <div class="form-group">
                     <label for="regDesignation">Designation (Optional)</label>
                     <select id="regDesignation" name="designation">
-                        <option value="">Default for Role</option>
+                        <option value="">Default</option>
                         <option value="Student" {{ 'selected' if form_data.get('designation') == 'Student' else '' }}>Student</option>
                         <option value="Research Scholar" {{ 'selected' if form_data.get('designation') == 'Research Scholar' else '' }}>Research Scholar</option>
                         <option value="Lecturer" {{ 'selected' if form_data.get('designation') == 'Lecturer' else '' }}>Lecturer</option>
@@ -82,15 +82,15 @@
                         <option value="Associate Professor" {{ 'selected' if form_data.get('designation') == 'Associate Professor' else '' }}>Associate Professor</option>
                         <option value="Professor" {{ 'selected' if form_data.get('designation') == 'Professor' else '' }}>Professor</option>
                     </select>
-                    <div class="form-hint">Privileged designations (e.g., HOD, Dean) require Admin assignment.</div>
+                    <div class="form-hint">Admin assigns HOD / Dean roles.</div>
                 </div>
             </div>
 
-            <button type="submit" class="btn auth-button">Register &amp; Send Verification</button>
+            <button type="submit" class="btn auth-button">Create Account</button>
         </form>
 
         <p class="auth-footer">
-            Already registered? <a href="{{ url_for('auth.login') }}">Login here</a>
+            Have an account? <a href="{{ url_for('auth.login') }}">Sign In</a>
         </p>
     </div>
 </div>

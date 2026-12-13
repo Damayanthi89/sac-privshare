@@ -1,18 +1,16 @@
 {% extends "base.html" %}
 
-{% block title %}Shared With Me | PrivShare{% endblock %}
-{% block heading %}Shared Documents{% endblock %}
+{% block title %}Shared Files | PrivShare{% endblock %}
+{% block heading %}Shared Files{% endblock %}
 
 {% block content %}
 <section class="hero">
-    <h1>Shared Attribute-Protected Documents</h1>
-    <p>
-        Documents shared across the institution. Decryption succeeds only when your verified BSW07 CP-ABE attributes satisfy the document's policy.
-    </p>
+    <h1>Shared Files</h1>
+    <p>Decrypt files when your attributes match the access policy.</p>
 </section>
 
 <div class="card" style="margin-bottom: 20px;">
-    <h3>Your Attribute Credentials</h3>
+    <h3>Your Attributes</h3>
     <div class="attr-list">
         {% for attr in user_attributes %}
         <span class="attr-pill">{{ attr }}</span>
@@ -25,10 +23,10 @@
     <table>
         <thead>
             <tr>
-                <th>Document</th>
+                <th>File</th>
                 <th>Owner</th>
-                <th>Access Policy</th>
-                <th>Policy Eligibility</th>
+                <th>Policy</th>
+                <th>Access Status</th>
                 <th>Actions</th>
             </tr>
         </thead>
@@ -46,9 +44,9 @@
                 <td><span class="policy-code">{{ doc.access_policy }}</span></td>
                 <td>
                     {% if doc.is_eligible %}
-                    <span class="badge badge-success">✓ Policy Satisfied</span>
+                    <span class="badge badge-success">✓ Policy Matched</span>
                     {% else %}
-                    <span class="badge badge-danger">✕ Policy Restricted</span>
+                    <span class="badge badge-danger">✕ Restricted</span>
                     {% endif %}
                     {% if doc.request_status %}
                     <br><span class="badge badge-info" style="margin-top: 4px;">Request: {{ doc.request_status|upper }}</span>
@@ -58,13 +56,13 @@
                     <div class="btn-group">
                         <a href="{{ url_for('documents.document_detail', doc_id=doc.id) }}" class="btn btn-sm btn-outline">Details</a>
                         {% if doc.is_eligible %}
-                        <a href="{{ url_for('documents.decrypt_by_id', doc_id=doc.id) }}" class="btn btn-sm">Decrypt &amp; Download</a>
+                        <a href="{{ url_for('documents.decrypt_by_id', doc_id=doc.id) }}" class="btn btn-sm">Decrypt</a>
                         {% else %}
-                        <a href="{{ url_for('documents.decrypt_by_id', doc_id=doc.id) }}" class="btn btn-sm btn-outline">Attempt Decrypt</a>
+                        <a href="{{ url_for('documents.decrypt_by_id', doc_id=doc.id) }}" class="btn btn-sm btn-outline">Test Decrypt</a>
                         {% if doc.request_status != 'pending' %}
                         <form method="POST" action="{{ url_for('documents.request_access', doc_id=doc.id) }}" style="display:flex; gap:6px; align-items:center;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <input type="text" name="reason" placeholder="Reason for access" minlength="5" required style="padding:5px 8px; border:1px solid var(--border); border-radius:6px; font-size:12px; width:145px;">
+                            <input type="text" name="reason" placeholder="Reason" minlength="5" required style="padding:5px 8px; border:1px solid var(--border); border-radius:6px; font-size:12px; width:130px;">
                             <button type="submit" class="btn btn-sm btn-light">Request</button>
                         </form>
                         {% endif %}
@@ -77,8 +75,7 @@
     </table>
     {% else %}
     <div class="empty-state">
-        <div class="empty-state-icon">⇄</div>
-        <p>No shared documents from other users are available yet.</p>
+        <p>No shared files available.</p>
     </div>
     {% endif %}
 </div>

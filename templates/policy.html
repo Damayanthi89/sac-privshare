@@ -1,19 +1,16 @@
 {% extends "base.html" %}
 
-{% block title %}Access Policies | PrivShare{% endblock %}
-{% block heading %}Attribute-Based Access Control{% endblock %}
+{% block title %}Policies | PrivShare{% endblock %}
+{% block heading %}Access Policies{% endblock %}
 
 {% block content %}
 <section class="hero">
-    <h1>CP-ABE Attribute &amp; Policy Architecture</h1>
-    <p>
-        PrivShare binds cryptographic decryption keys to verified organizational attributes: Organization, Department, Role, and Designation.
-    </p>
+    <h1>CP-ABE Access Policies</h1>
+    <p>Attributes govern file decryption keys.</p>
 </section>
 
 <div class="card">
-    <h3>Your Cryptographic Attribute Set</h3>
-    <p style="margin-bottom: 12px;">These attributes are embedded inside your BSW07 CP-ABE secret key.</p>
+    <h3>Your Attributes</h3>
     <div class="attr-list">
         {% for attr in user_attributes %}
         <span class="attr-pill">{{ attr }}</span>
@@ -21,7 +18,7 @@
     </div>
 </div>
 
-<h3 class="section-title">Standard Policy Templates</h3>
+<h3 class="section-title">Policy Presets</h3>
 <div class="grid-2">
     {% for preset in presets %}
     <div class="card">

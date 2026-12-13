@@ -123,7 +123,7 @@ def upload_file():
             is_private=is_private,
         )
         flash(
-            f"'{doc['filename']}' encrypted successfully using BSW07 CP-ABE and AES-256-GCM.",
+            f"Encrypted & Saved: {doc['filename']}",
             "success",
         )
         return redirect(url_for("documents.document_detail", doc_id=doc["id"]))

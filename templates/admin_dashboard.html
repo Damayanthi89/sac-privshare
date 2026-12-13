@@ -1,24 +1,24 @@
 {% extends "base.html" %}
 
-{% block title %}Admin Dashboard | PrivShare{% endblock %}
-{% block heading %}Administration &amp; Security Audit{% endblock %}
+{% block title %}Admin Panel | PrivShare{% endblock %}
+{% block heading %}Admin Panel{% endblock %}
 
 {% block content %}
 <section class="hero">
-    <h1>PrivShare Governance Console</h1>
-    <p>Assign verified CP-ABE attributes, manage user accounts, review access requests, and inspect immutable security audit logs.</p>
+    <h1>Admin Governance</h1>
+    <p>Manage users, CP-ABE attributes, access requests, and audit logs.</p>
 </section>
 
 <div class="grid-4">
     <div class="card">
-        <h3>Total Users</h3>
+        <h3>Users</h3>
         <div class="stat">{{ stats.total_users }}</div>
         <p>{{ stats.verified_users }} verified &bull; {{ stats.active_users }} active</p>
     </div>
     <div class="card">
-        <h3>Encrypted Documents</h3>
+        <h3>Encrypted Files</h3>
         <div class="stat">{{ stats.total_documents }}</div>
-        <p>Protected with BSW07 + AES-256-GCM</p>
+        <p>BSW07 + AES-256-GCM</p>
     </div>
     <div class="card">
         <h3>Pending Requests</h3>
@@ -26,28 +26,29 @@
         <p>Awaiting review</p>
     </div>
     <div class="card">
-        <h3>Denied / Blocked Events</h3>
+        <h3>Denied Events</h3>
         <div class="stat" style="color: var(--danger);">{{ stats.denied_events }}</div>
-        <p>Recorded security rejections</p>
+        <p>Blocked attempts</p>
     </div>
 </div>
 
-<h3 class="section-title">User &amp; CP-ABE Attribute Management</h3>
+<h3 class="section-title">Users &amp; Attributes</h3>
 <div class="table-wrap">
     <table>
         <thead>
             <tr>
                 <th>User</th>
                 <th>Status</th>
-                <th>Assign Role / Org / Dept / Designation</th>
-                <th>Account Controls</th>
+                <th>Role / Org / Dept / Designation</th>
+                <th>Controls</th>
             </tr>
         </thead>
         <tbody>
             {% for u in users %}
             <tr>
                 <td>
-                    <strong>{{ u.full_name or u.username }}</strong><br>
+                    <strong>{{ u.full_name or u.username }}</strong>
+                    {% if u.username %} <span class="mono">({{ u.username }})</span>{% endif %}<br>
                     <span class="mono">{{ u.email or u.username }}</span><br>
                     <div class="attr-list" style="margin-top: 6px;">
                         {% for attr in u.attributes %}
@@ -78,8 +79,8 @@
                         </select>
                         <input type="text" name="organization" value="{{ u.organization }}" placeholder="Org" required>
                         <input type="text" name="department" value="{{ u.department }}" placeholder="Dept" required>
-                        <input type="text" name="designation" value="{{ u.designation }}" placeholder="Designation (e.g. HOD)">
-                        <button type="submit" class="btn btn-sm">Save &amp; Regen Key</button>
+                        <input type="text" name="designation" value="{{ u.designation }}" placeholder="Designation">
+                        <button type="submit" class="btn btn-sm">Save &amp; Keygen</button>
                     </form>
                 </td>
                 <td>
@@ -91,7 +92,7 @@
                         </form>
                         {% endif %}
                         {% if u.id != user.id %}
-                        <form method="POST" action="{{ url_for('admin.toggle_user_status', target_user_id=u.id) }}" data-confirm="Change active status for {{ u.email or u.username }}?">
+                        <form method="POST" action="{{ url_for('admin.toggle_user_status', target_user_id=u.id) }}" data-confirm="Toggle status for {{ u.email or u.username }}?">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-sm {{ 'btn-danger' if u.is_active else 'btn-light' }}">
                                 {{ 'Deactivate' if u.is_active else 'Activate' }}
@@ -113,7 +114,7 @@
         <thead>
             <tr>
                 <th>Requester</th>
-                <th>Document &amp; Policy</th>
+                <th>File &amp; Policy</th>
                 <th>Reason</th>
                 <th>Status</th>
                 <th>Review</th>
@@ -124,8 +125,7 @@
             <tr>
                 <td>
                     {{ ar.requester_name }}<br>
-                    <span class="mono">{{ ar.requester_email }}</span><br>
-                    <span style="font-size: 12px; color: var(--muted);">{{ ar.requester_role|title }} &bull; {{ ar.requester_org }}/{{ ar.requester_dept }}</span>
+                    <span class="mono">{{ ar.requester_email }}</span>
                 </td>
                 <td>
                     <strong>{{ ar.filename }}</strong><br>
@@ -158,12 +158,12 @@
         </tbody>
     </table>
     {% else %}
-    <div class="empty-state"><p>No access requests submitted.</p></div>
+    <div class="empty-state"><p>No access requests.</p></div>
     {% endif %}
 </div>
 
 <div class="section-title">
-    <span>Security Audit Logs</span>
+    <span>Audit Logs</span>
     <form method="GET" action="{{ url_for('admin.dashboard') }}" class="btn-group">
         <select name="action" style="padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 12px;">
             <option value="">All Actions</option>
@@ -188,11 +188,11 @@
                 <th>ID</th>
                 <th>User</th>
                 <th>Action</th>
-                <th>Document / Target</th>
+                <th>File</th>
                 <th>Status</th>
                 <th>IP</th>
                 <th>Details</th>
-                <th>Timestamp</th>
+                <th>Time</th>
             </tr>
         </thead>
         <tbody>
@@ -212,7 +212,7 @@
                 <td>{{ log.timestamp }}</td>
             </tr>
             {% else %}
-            <tr><td colspan="8">No audit logs match the selected filter.</td></tr>
+            <tr><td colspan="8">No logs found.</td></tr>
             {% endfor %}
         </tbody>
     </table>

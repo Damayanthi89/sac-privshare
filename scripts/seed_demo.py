@@ -1,7 +1,7 @@
-"""Controlled demo seeding script for faculty review inside sac.
+"""Controlled demo seeding script for AITAM CSE project review.
 
-Creates sample Admin, Faculty, HOD Faculty, and Student accounts plus sample
-non-confidential demo documents encrypted with genuine BSW07 CP-ABE + AES-256-GCM.
+Creates 3 accounts (Admin, CSE Faculty, and Student 23A51A0547 / Damayanthi)
+and 4 realistic CSE academic files encrypted with BSW07 CP-ABE + AES-256-GCM.
 """
 
 import os
@@ -22,77 +22,84 @@ DEMO_PASSWORD = os.environ.get("PRIVSHARE_DEMO_PASSWORD", "DemoPass@123")
 
 DEMO_USERS = [
     {
-        "username": "admin_demo",
-        "full_name": "System Administrator",
-        "email": "admin.demo@college.edu",
+        "username": "system_admin",
+        "full_name": "System Admin",
+        "email": "admin@aitam.edu",
         "role": "admin",
-        "organization": "A",
-        "department": "CSE",
-        "designation": "Admin",
+        "organization": "AITAM",
+        "department": "Administration",
+        "designation": "",
     },
     {
-        "username": "faculty_demo",
-        "full_name": "Dr. Priya Nair",
-        "email": "priya.faculty@college.edu",
+        "username": "faculty_cse",
+        "full_name": "CSE Faculty",
+        "email": "faculty.cse@aitam.edu",
         "role": "faculty",
-        "organization": "A",
+        "organization": "AITAM",
         "department": "CSE",
-        "designation": "Associate Professor",
+        "designation": "",
     },
     {
-        "username": "hod_demo",
-        "full_name": "Dr. Rajesh Kulkarni",
-        "email": "hod.cse@college.edu",
-        "role": "faculty",
-        "organization": "A",
-        "department": "CSE",
-        "designation": "HOD",
-    },
-    {
-        "username": "student_demo",
-        "full_name": "Aarav Sharma",
-        "email": "aarav.student@college.edu",
+        "username": "23A51A0547",
+        "full_name": "Damayanthi",
+        "email": "23a51a0547@aitam.edu",
         "role": "student",
-        "organization": "A",
+        "organization": "AITAM",
         "department": "CSE",
-        "designation": "Student",
+        "designation": "",
     },
 ]
 
 DEMO_DOCS = [
     {
-        "filename": "demo_faculty_grading_rubric.txt",
-        "owner_email": "priya.faculty@college.edu",
-        "policy": "organization_a and department_cse and role_faculty",
+        "filename": "CNS_CPABE_Lecture_Notes.txt",
+        "owner_email": "faculty.cse@aitam.edu",
+        "policy": "(department_cse and role_student) or role_faculty",
         "is_private": 0,
         "content": (
-            b"DEMO DOCUMENT (Non-Confidential)\n"
-            b"Course: CS401 Applied Cryptography\n"
-            b"Grading Rubric: Theory 60%, Lab 40%.\n"
-            b"Policy: organization_a and department_cse and role_faculty\n"
+            b"AITAM - Department of Computer Science & Engineering\n"
+            b"Course: Cryptography & Network Security (CNS)\n"
+            b"Topic: Ciphertext-Policy Attribute-Based Encryption (BSW07 CP-ABE)\n\n"
+            b"1. Setup(lambda) -> (PK, MK) over BN254 bilinear pairing group.\n"
+            b"2. KeyGen(PK, MK, S) -> SK bound to user attribute set S.\n"
+            b"3. Encrypt(PK, M, T) -> CT embedding access tree T.\n"
+            b"4. Hybrid Mode: AES-256-GCM encrypts payload; CP-ABE protects GT secret.\n"
         ),
     },
     {
-        "filename": "demo_cse_lab_schedule.txt",
-        "owner_email": "priya.faculty@college.edu",
-        "policy": "organization_a and department_cse and (role_faculty or role_student)",
+        "filename": "CSE_Mid2_Question_Bank.txt",
+        "owner_email": "faculty.cse@aitam.edu",
+        "policy": "(department_cse and role_student) or role_faculty",
         "is_private": 0,
         "content": (
-            b"DEMO DOCUMENT (Non-Confidential)\n"
-            b"CSE Cryptography Lab Schedule - Semester 8\n"
-            b"Lab Hours: Tuesday & Thursday 14:00 - 16:00.\n"
-            b"Policy: organization_a and department_cse and (role_faculty or role_student)\n"
+            b"AITAM - CSE Mid-II Practice Question Bank\n"
+            b"Unit 3: Symmetric Ciphers & AES-GCM Authenticated Encryption\n"
+            b"Unit 4: Pairing-Based Cryptography & CP-ABE Access Trees\n"
+            b"Unit 5: Web Authentication, CSRF, and Audit Logging\n"
         ),
     },
     {
-        "filename": "demo_hod_accreditation_summary.txt",
-        "owner_email": "hod.cse@college.edu",
-        "policy": "organization_a and department_cse and designation_hod",
+        "filename": "CSE_Faculty_Evaluation_Rubric.txt",
+        "owner_email": "faculty.cse@aitam.edu",
+        "policy": "department_cse and role_faculty",
         "is_private": 0,
         "content": (
-            b"DEMO DOCUMENT (Non-Confidential)\n"
-            b"NBA/NAAC CSE Department Summary (HOD Eyes Only).\n"
-            b"Policy: organization_a and department_cse and designation_hod\n"
+            b"CONFIDENTIAL - AITAM CSE Faculty Evaluation Rubric\n"
+            b"Project Review Scoring: Architecture (25%), Cryptography (30%),\n"
+            b"Security Testing (25%), Live Demonstration (20%).\n"
+            b"Restricted to Department=CSE AND Role=Faculty.\n"
+        ),
+    },
+    {
+        "filename": "Semester_Exam_Setter_Guidelines.txt",
+        "owner_email": "faculty.cse@aitam.edu",
+        "policy": "department_cse and role_faculty",
+        "is_private": 0,
+        "content": (
+            b"CONFIDENTIAL - AITAM CSE Semester Exam Paper Setter Guidelines\n"
+            b"Ensure Bloom's Taxonomy balance across Sets A and B.\n"
+            b"Submit sealed question papers through CSE Examination Cell.\n"
+            b"Restricted to Department=CSE AND Role=Faculty.\n"
         ),
     },
 ]
@@ -202,7 +209,7 @@ def seed() -> None:
                 "DEMO_SEED_UPLOAD",
                 filename=doc["filename"],
                 document_id=doc_id,
-                details=f"Seeded demo document under policy: {doc['policy']}",
+                details=f"Seeded under policy: {doc['policy']}",
                 status="SUCCESS",
                 db_path=db_path,
             )
@@ -212,9 +219,9 @@ def seed() -> None:
         conn.close()
 
     print("Demo accounts and encrypted demo documents seeded successfully.")
-    print(f"Demo password for all demo accounts: {DEMO_PASSWORD}")
+    print(f"Demo password: {DEMO_PASSWORD}")
     for u in DEMO_USERS:
-        print(f"  - {u['role'].upper():7s} | {u['email']} | {u['organization']}/{u['department']}/{u['designation']}")
+        print(f"  - {u['role'].upper():7s} | {u['full_name']} ({u['username']}) | {u['email']} | {u['organization']}/{u['department']}")
 
 
 if __name__ == "__main__":

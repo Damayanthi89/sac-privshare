@@ -9,8 +9,8 @@
             <span class="logo-badge">🔐</span>
             <span>Priv<span>Share</span></span>
         </a>
-        <h1>Sign In to PrivShare</h1>
-        <p class="auth-description">Authenticate with your verified college email and password.</p>
+        <h1>Sign In</h1>
+        <p class="auth-description">Attribute-Based Encrypted File Sharing</p>
 
         {% if error %}
         <div class="alert alert-danger">{{ error }}</div>
@@ -18,11 +18,11 @@
 
         {% if show_resend %}
         <div class="alert alert-warning">
-            Need a new verification link?
-            <form method="POST" action="{{ url_for('auth.resend_verification') }}" style="margin-top: 10px;">
+            Email unverified.
+            <form method="POST" action="{{ url_for('auth.resend_verification') }}" style="margin-top: 8px;">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="email" value="{{ email }}">
-                <button type="submit" class="btn btn-sm btn-light">Resend Verification Email</button>
+                <button type="submit" class="btn btn-sm btn-light">Resend Verification</button>
             </form>
         </div>
         {% endif %}
@@ -31,14 +31,14 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <div class="form-group">
-                <label for="loginEmail">College Email Address</label>
-                <input id="loginEmail" type="text" name="email" value="{{ email or '' }}" placeholder="name@college.edu" autocomplete="email" required>
+                <label for="loginEmail">College Email</label>
+                <input id="loginEmail" type="text" name="email" value="{{ email or '' }}" placeholder="23a51a0547@aitam.edu" autocomplete="email" required>
             </div>
 
             <div class="form-group">
                 <label for="loginPassword">Password</label>
                 <div class="input-with-toggle">
-                    <input id="loginPassword" type="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
+                    <input id="loginPassword" type="password" name="password" placeholder="Enter password" autocomplete="current-password" required>
                     <button type="button" class="toggle-pw-btn" data-toggle-password="loginPassword">Show</button>
                 </div>
             </div>
@@ -46,9 +46,20 @@
             <button type="submit" class="btn auth-button">Sign In</button>
         </form>
 
+        {% if config.get('MAIL_DEV_MODE') %}
+        <div class="info-box" style="margin-top: 16px;">
+            <strong style="display:block; margin-bottom:8px;">Demo Accounts (Quick Fill)</strong>
+            <div class="btn-group">
+                <button type="button" class="btn btn-sm btn-outline" data-fill-email="admin@aitam.edu" data-fill-password="DemoPass@123">Admin</button>
+                <button type="button" class="btn btn-sm btn-outline" data-fill-email="faculty.cse@aitam.edu" data-fill-password="DemoPass@123">CSE Faculty</button>
+                <button type="button" class="btn btn-sm btn-outline" data-fill-email="23a51a0547@aitam.edu" data-fill-password="DemoPass@123">Student (23A51A0547)</button>
+            </div>
+        </div>
+        {% endif %}
+
         <p class="auth-footer">
-            New to PrivShare? <a href="{{ url_for('auth.register') }}">Create an account</a>
-            &bull; <a href="{{ url_for('auth.verify_notice') }}">Email Verification</a>
+            New user? <a href="{{ url_for('auth.register') }}">Register</a>
+            &bull; <a href="{{ url_for('auth.verify_notice') }}">Verify Email</a>
         </p>
     </div>
 </div>
