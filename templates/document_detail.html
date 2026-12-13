@@ -66,6 +66,24 @@
                 </tr>
             </tbody>
         </table>
+
+        {% if is_owner %}
+        <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border);">
+            <h3 style="margin-bottom: 10px;">Change Policy</h3>
+            <form method="POST" action="{{ url_for('documents.update_policy', doc_id=document.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group" style="margin-bottom: 10px;">
+                    <label for="changePolicyInput">New Policy</label>
+                    <input id="changePolicyInput" type="text" name="access_policy" value="{{ document.access_policy }}" class="mono" required>
+                </div>
+                <div class="btn-group" style="margin-bottom: 12px;">
+                    <button type="button" class="btn btn-sm btn-outline" data-fill-policy="organization_aitam and (role_student or role_faculty)">Campus-Wide</button>
+                    <button type="button" class="btn btn-sm btn-outline" data-fill-policy="organization_aitam and department_cse and role_faculty">CSE Faculty Only</button>
+                </div>
+                <button type="submit" class="btn btn-sm">Update &amp; Re-Encrypt</button>
+            </form>
+        </div>
+        {% endif %}
     </div>
 </div>
 

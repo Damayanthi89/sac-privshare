@@ -34,6 +34,13 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
+    document.querySelectorAll("[data-fill-policy]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const policyField = document.getElementById("changePolicyInput");
+            if (policyField) policyField.value = btn.getAttribute("data-fill-policy") || "";
+        });
+    });
+
     const modal = document.getElementById("confirmModal");
     const modalMsg = document.getElementById("confirmModalMessage");
     const modalCancel = document.getElementById("confirmModalCancel");

@@ -266,3 +266,134 @@ def test_09_shared_listing_access_request_and_owner_delete(app, client):
         gone = conn.execute("SELECT id FROM documents WHERE id = ?", (shared_id,)).fetchone()
         conn.close()
         assert gone is None
+
+
+def test_10_non_owner_cannot_change_document_policy(app, client):
+    create_user_record(app, email="ramesh_own@adityatekkali.edu.in", role="faculty", organization="AITAM", department="CSE")
+    create_user_record(app, email="other_fac@adityatekkali.edu.in", role="faculty", organization="AITAM", department="CSE")
+    create_user_record(app, email="stu_nonown@adityatekkali.edu.in", role="student", organization="AITAM", department="CSE")
+
+    login_client(client, "ramesh_own@adityatekkali.edu.in")
+    _upload_doc(
+        client,
+        filename="faculty_policy_doc.txt",
+        content=b"Faculty Document Payload",
+        policy="organization_aitam and department_cse and role_faculty",
+    )
+
+    with app.app_context():
+        conn = get_connection()
+        doc_id = conn.execute("SELECT id FROM documents WHERE filename = 'faculty_policy_doc.txt'").fetchone()["id"]
+        conn.close()
+
+    # Non-owner faculty (even though attributes match) cannot see Change Policy or change policy
+    login_client(client, "other_fac@adityatekkali.edu.in")
+    detail_other = client.get(f"/documents/{doc_id}")
+    assert detail_other.status_code == 200
+    assert b"Change Policy" not in detail_other.data
+    csrf = extract_csrf(detail_other.data)
+    resp_fac = client.post(
+        f"/documents/{doc_id}/policy",
+        data={"csrf_token": csrf, "access_policy": "organization_aitam and (role_student or role_faculty)"},
+    )
+    assert resp_fac.status_code == 403
+
+    # Student non-owner also gets 403
+    login_client(client, "stu_nonown@adityatekkali.edu.in")
+    csrf_stu = extract_csrf(client.get(f"/documents/{doc_id}").data)
+    resp_stu = client.post(
+        f"/documents/{doc_id}/policy",
+        data={"csrf_token": csrf_stu, "access_policy": "organization_aitam and (role_student or role_faculty)"},
+    )
+    assert resp_stu.status_code == 403
+
+    with app.app_context():
+        conn = get_connection()
+        doc = conn.execute("SELECT access_policy FROM documents WHERE id = ?", (doc_id,)).fetchone()
+        audit = conn.execute(
+            "SELECT * FROM audit_logs WHERE action = 'UNAUTHORIZED_ACCESS' ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+        conn.close()
+        assert doc["access_policy"] == "organization_aitam and department_cse and role_faculty"
+        assert audit is not None
+
+
+def test_11_owner_policy_reencryption_allows_newly_permitted_student(app, client):
+    import os
+
+    create_user_record(
+        app,
+        email="ramesh@adityatekkali.edu.in",
+        full_name="Dr. Ramesh (CSE HOD)",
+        role="faculty",
+        organization="AITAM",
+        department="CSE",
+    )
+    create_user_record(
+        app,
+        email="new.student@adityatekkali.edu.in",
+        role="student",
+        organization="AITAM",
+        department="CSE",
+    )
+
+    payload = b"AITAM CSE Confidential Exam Notice -> Now Shared"
+    login_client(client, "ramesh@adityatekkali.edu.in")
+    _upload_doc(
+        client,
+        filename="reencrypt_test.txt",
+        content=payload,
+        policy="organization_aitam and department_cse and role_faculty",
+    )
+
+    with app.app_context():
+        conn = get_connection()
+        doc = dict(conn.execute("SELECT * FROM documents WHERE filename = 'reencrypt_test.txt'").fetchone())
+        conn.close()
+        doc_id = doc["id"]
+        enc_file = os.path.join(app.config["ENCRYPTED_FOLDER"], os.path.basename(doc["encrypted_path"]))
+        with open(enc_file, "rb") as f:
+            old_bundle_bytes = f.read()
+
+    # Before policy update, student is denied
+    login_client(client, "new.student@adityatekkali.edu.in")
+    assert client.get(f"/documents/{doc_id}/decrypt").status_code == 403
+
+    # Owner Dr. Ramesh updates policy via Change Policy form to include students
+    login_client(client, "ramesh@adityatekkali.edu.in")
+    detail_owner = client.get(f"/documents/{doc_id}")
+    assert detail_owner.status_code == 200
+    assert b"Change Policy" in detail_owner.data
+    csrf = extract_csrf(detail_owner.data)
+
+    new_policy = "organization_aitam and (role_student or role_faculty)"
+    upd_resp = client.post(
+        f"/documents/{doc_id}/policy",
+        data={"csrf_token": csrf, "access_policy": new_policy},
+        follow_redirects=True,
+    )
+    assert upd_resp.status_code == 200
+    assert "Policy Updated — File Re-Encrypted".encode("utf-8") in upd_resp.data
+
+    with app.app_context():
+        conn = get_connection()
+        updated_doc = dict(conn.execute("SELECT * FROM documents WHERE id = ?", (doc_id,)).fetchone())
+        audit = dict(
+            conn.execute(
+                "SELECT * FROM audit_logs WHERE action = 'POLICY_UPDATED' AND document_id = ?",
+                (doc_id,),
+            ).fetchone()
+        )
+        conn.close()
+        assert updated_doc["access_policy"] == new_policy
+        assert "organization_aitam and department_cse and role_faculty" in audit["details"]
+        assert new_policy in audit["details"]
+        with open(enc_file, "rb") as f:
+            new_bundle_bytes = f.read()
+        assert new_bundle_bytes != old_bundle_bytes
+
+    # Student can now decrypt the re-encrypted file
+    login_client(client, "new.student@adityatekkali.edu.in")
+    dec_stu = client.get(f"/documents/{doc_id}/decrypt")
+    assert dec_stu.status_code == 200
+    assert dec_stu.data == payload

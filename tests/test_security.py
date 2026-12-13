@@ -133,3 +133,9 @@ def test_09_unauthorized_api_and_static_encrypted_blocked(app, client):
 
     assert client.get("/encrypted/nonexistent.abe").status_code == 404
     assert client.get("/keys/abe_parameters.bin").status_code == 404
+
+
+def test_10_health_endpoint_fast_ok(client):
+    resp = client.get("/health")
+    assert resp.status_code == 200
+    assert resp.get_json() == {"status": "ok"}

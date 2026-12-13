@@ -31,6 +31,7 @@ from documents.service import (
     list_owned_documents,
     list_shared_documents,
     submit_access_request,
+    update_document_policy,
     upload_and_encrypt_document,
 )
 from models.database import get_connection
@@ -321,6 +322,30 @@ def decrypt_file(filename: str):
         )
 
     return decrypt_by_id(doc["id"])
+
+
+@documents_bp.route("/documents/<int:doc_id>/policy", methods=["POST"])
+@login_required
+def update_policy(doc_id: int):
+    user = get_current_user()
+    new_policy = request.form.get("access_policy", "")
+    try:
+        update_document_policy(doc_id, user, new_policy)
+        flash("Policy Updated — File Re-Encrypted", "success")
+        return redirect(url_for("documents.document_detail", doc_id=doc_id))
+    except DocumentError as exc:
+        if exc.status_code == 400:
+            flash(exc.message, "danger")
+            return redirect(url_for("documents.document_detail", doc_id=doc_id))
+        return (
+            render_template(
+                "error.html",
+                code=exc.status_code,
+                title="Access Denied" if exc.status_code == 403 else "Policy Update Failed",
+                message=exc.message,
+            ),
+            exc.status_code,
+        )
 
 
 @documents_bp.route("/documents/<int:doc_id>/delete", methods=["POST"])

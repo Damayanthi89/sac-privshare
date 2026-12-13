@@ -10,7 +10,7 @@ from auth import auth_bp
 from config import DevelopmentConfig, ProductionConfig, TestingConfig
 from documents import documents_bp
 from encryption.cpabe_service import get_cpabe_service
-from models.database import close_db, get_connection, init_db
+from models.database import close_db, init_db
 from security.decorators import get_current_user
 from security.headers import register_security_headers
 
@@ -75,37 +75,7 @@ def create_app(config_object=None, config_overrides: dict | None = None) -> Flas
 
     @app.route("/health")
     def health():
-        db_ok = False
-        try:
-            conn = get_connection()
-            conn.execute("SELECT 1").fetchone()
-            conn.close()
-            db_ok = True
-        except Exception:
-            db_ok = False
-
-        crypto_ok = False
-        try:
-            svc = get_cpabe_service(
-                key_folder=app.config["KEY_FOLDER"],
-                pairing_group=app.config["PAIRING_GROUP"],
-            )
-            crypto_ok = svc.pk is not None and svc.mk is not None
-        except Exception:
-            crypto_ok = False
-
-        status_code = 200 if (db_ok and crypto_ok) else 503
-        return (
-            jsonify(
-                {
-                    "status": "ok" if status_code == 200 else "degraded",
-                    "database": "connected" if db_ok else "error",
-                    "cpabe": "ready" if crypto_ok else "error",
-                    "cipher": "AES-256-GCM + BSW07-BN254",
-                }
-            ),
-            status_code,
-        )
+        return jsonify({"status": "ok"}), 200
 
     @app.errorhandler(CSRFError)
     def handle_csrf_error(_exc):

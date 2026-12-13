@@ -363,6 +363,119 @@ def decrypt_document_for_user(doc_id: int, user: dict) -> tuple[bytes, dict]:
     return plaintext, doc
 
 
+def update_document_policy(document_id: int, owner_user: dict, new_policy_str: str) -> dict:
+    """Re-encrypt an existing document under a new validated CP-ABE policy (owner-only)."""
+    doc = get_document_by_id(document_id)
+    if not doc:
+        raise DocumentError("Document not found.", 404)
+
+    if doc["owner_id"] != owner_user["id"]:
+        log_event(
+            owner_user["id"],
+            "UNAUTHORIZED_ACCESS",
+            filename=doc["filename"],
+            document_id=doc["id"],
+            details="Non-owner attempted to change document policy",
+            status="DENIED",
+        )
+        raise DocumentError("Access denied: only the document owner can change its policy.", 403)
+
+    try:
+        new_policy = validate_and_normalize_policy(new_policy_str)
+    except PolicyValidationError as exc:
+        raise DocumentError(str(exc), 400) from exc
+
+    try:
+        encrypted_path = _resolve_document_disk_path(doc)
+    except ValidationError as exc:
+        raise DocumentError("Invalid document storage location.", 403) from exc
+
+    if not os.path.isfile(encrypted_path):
+        raise DocumentError("Encrypted file could not be found in storage.", 404)
+
+    with open(encrypted_path, "rb") as f:
+        existing_package_bytes = f.read()
+
+    owner_attrs = get_user_attribute_tokens(owner_user)
+    hybrid = _hybrid()
+
+    try:
+        plaintext = hybrid.decrypt_document(
+            existing_package_bytes,
+            user_attributes=owner_attrs,
+            user_id=owner_user["id"],
+        )
+    except PolicyMismatchError as exc:
+        log_event(
+            owner_user["id"],
+            "POLICY_MISMATCH_DENIED",
+            filename=doc["filename"],
+            document_id=doc["id"],
+            details="Owner attributes could not decrypt existing bundle for re-encryption",
+            status="DENIED",
+        )
+        raise DocumentError("Access Denied — Attributes Do Not Match Policy", 403) from exc
+    except DecryptionVerificationError as exc:
+        raise DocumentError("Decryption Failed — File Integrity Verification Failed", 403) from exc
+
+    new_bundle = hybrid.encrypt_document(plaintext, new_policy)
+
+    # Atomic replace on disk so an interrupted write never corrupts the existing bundle
+    tmp_path = f"{encrypted_path}.{uuid.uuid4().hex}.tmp"
+    with open(tmp_path, "wb") as f:
+        f.write(new_bundle.package_bytes)
+    try:
+        os.chmod(tmp_path, 0o600)
+    except OSError:
+        pass
+    os.replace(tmp_path, encrypted_path)
+
+    old_policy = doc["access_policy"]
+    conn = get_connection()
+    try:
+        conn.execute(
+            "UPDATE documents SET access_policy = ? WHERE id = ?",
+            (new_policy, doc["id"]),
+        )
+        conn.execute(
+            """
+            INSERT INTO document_access_policies (document_id, policy_expression, created_by)
+            VALUES (?, ?, ?)
+            ON CONFLICT(document_id) DO UPDATE SET
+                policy_expression = excluded.policy_expression,
+                created_by = excluded.created_by,
+                created_at = CURRENT_TIMESTAMP
+            """,
+            (doc["id"], new_policy, owner_user["id"]),
+        )
+        conn.execute(
+            """
+            INSERT INTO encrypted_key_packages (document_id, package_format, abe_ciphertext, kdf_algorithm, scheme)
+            VALUES (?, 'abe_bundle_v1', ?, ?, ?)
+            ON CONFLICT(document_id) DO UPDATE SET
+                abe_ciphertext = excluded.abe_ciphertext,
+                kdf_algorithm = excluded.kdf_algorithm,
+                scheme = excluded.scheme,
+                created_at = CURRENT_TIMESTAMP
+            """,
+            (doc["id"], new_bundle.abe_ciphertext_b64, new_bundle.kdf, new_bundle.scheme),
+        )
+        conn.commit()
+        updated = conn.execute("SELECT * FROM documents WHERE id = ?", (doc["id"],)).fetchone()
+    finally:
+        conn.close()
+
+    log_event(
+        owner_user["id"],
+        "POLICY_UPDATED",
+        filename=doc["filename"],
+        document_id=doc["id"],
+        details=f"Policy re-encrypted: '{old_policy}' -> '{new_policy}'",
+        status="SUCCESS",
+    )
+    return dict(updated)
+
+
 def delete_document_for_user(doc_id: int, user: dict) -> str:
     doc = get_document_by_id(doc_id)
     if not doc:
