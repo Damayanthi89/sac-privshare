@@ -219,3 +219,62 @@ def test_09_non_institutional_email_rejected_and_admin_manual_verify(app, client
 
     # Now student login succeeds
     assert login_client(client, "23a51a0547@adityatekkali.edu.in", "Password123").status_code == 302
+
+
+def test_10_brevo_http_email_delivery_and_error_handling(app, client, monkeypatch, caplog):
+    import json
+    import urllib.error
+    import urllib.request
+
+    captured = []
+
+    class _FakeResp:
+        status = 201
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def fake_urlopen(req, timeout=15):
+        captured.append(req)
+        return _FakeResp()
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    app.config["BREVO_API_KEY"] = "xkeysib-test-key"
+    app.config["BREVO_SENDER_EMAIL"] = "noreply@adityatekkali.edu.in"
+    app.config["BREVO_SENDER_NAME"] = "PrivShare AITAM"
+    app.config["TESTING"] = False
+
+    resp = _register_user(client, email="brevo.student@adityatekkali.edu.in")
+    assert resp.status_code == 302
+    assert "/verify-notice" in resp.location
+    assert len(captured) == 1
+
+    req = captured[0]
+    assert req.full_url == "https://api.brevo.com/v3/smtp/email"
+    assert req.get_method() == "POST"
+    hdrs = {k.lower(): v for k, v in req.header_items()}
+    assert hdrs["accept"] == "application/json"
+    assert hdrs["api-key"] == "xkeysib-test-key"
+    assert hdrs["content-type"] == "application/json"
+
+    body = json.loads(req.data.decode("utf-8"))
+    assert body["sender"] == {"name": "PrivShare AITAM", "email": "noreply@adityatekkali.edu.in"}
+    assert body["to"][0]["email"] == "brevo.student@adityatekkali.edu.in"
+    assert "verify" in body["subject"].lower()
+    assert "/verify-email/" in body["htmlContent"]
+
+    # Non-2xx Brevo error should log a warning without crashing registration
+    def fake_urlopen_fail(req, timeout=15):
+        raise urllib.error.HTTPError(
+            req.full_url, 401, "Unauthorized", {}, None
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen_fail)
+    caplog.clear()
+    resp_fail = _register_user(client, email="brevo.fail@adityatekkali.edu.in")
+    assert resp_fail.status_code == 302
+    assert "/verify-notice" in resp_fail.location
+    assert any("Brevo email API returned HTTP 401" in r.message for r in caplog.records)

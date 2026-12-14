@@ -1,11 +1,9 @@
 """Authentication, registration, password management, and college email verification."""
 
 from datetime import datetime, timedelta, timezone
-from email.message import EmailMessage
 import hashlib
 import logging
 import secrets
-import smtplib
 import sqlite3
 
 from flask import current_app, url_for
@@ -26,6 +24,7 @@ from security.validators import (
     validate_org_or_dept,
     validate_password_strength,
 )
+from utils.email import send_verification_email
 
 logger = logging.getLogger(__name__)
 
@@ -66,51 +65,6 @@ def _generate_unique_username(conn: sqlite3.Connection, email: str) -> str:
         candidate = f"{base}_{suffix}"
         suffix += 1
     return candidate
-
-
-def send_verification_email(recipient_email: str, full_name: str, verify_url: str) -> tuple[bool, str]:
-    """Send verification link via SMTP or simulate locally when MAIL_DEV_MODE=true."""
-    dev_mode = current_app.config.get("MAIL_DEV_MODE", True)
-    mail_server = current_app.config.get("MAIL_SERVER", "")
-    mail_username = current_app.config.get("MAIL_USERNAME", "")
-    mail_password = current_app.config.get("MAIL_PASSWORD", "")
-
-    if dev_mode or not mail_server:
-        logger.info("DEV EMAIL VERIFICATION for %s -> %s", recipient_email, verify_url)
-        return True, "dev"
-
-    msg = EmailMessage()
-    msg["Subject"] = "Verify your PrivShare college email address"
-    msg["From"] = current_app.config.get("MAIL_DEFAULT_SENDER", "noreply@privshare.local")
-    msg["To"] = recipient_email
-    msg.set_content(
-        f"Hello {full_name},\n\n"
-        "Please verify your PrivShare college email address by opening the link below:\n"
-        f"{verify_url}\n\n"
-        "This link expires automatically and can only be used once.\n"
-    )
-
-    port = int(current_app.config.get("MAIL_PORT", 587))
-    use_ssl = bool(current_app.config.get("MAIL_USE_SSL", False))
-    use_tls = bool(current_app.config.get("MAIL_USE_TLS", True))
-
-    try:
-        if use_ssl:
-            with smtplib.SMTP_SSL(mail_server, port, timeout=15) as server:
-                if mail_username and mail_password:
-                    server.login(mail_username, mail_password)
-                server.send_message(msg)
-        else:
-            with smtplib.SMTP(mail_server, port, timeout=15) as server:
-                if use_tls:
-                    server.starttls()
-                if mail_username and mail_password:
-                    server.login(mail_username, mail_password)
-                server.send_message(msg)
-        return True, "smtp"
-    except Exception as exc:
-        logger.error("SMTP delivery error for %s: %s", recipient_email, exc)
-        return False, "error"
 
 
 def create_verification_token(user_id: int, conn: sqlite3.Connection | None = None) -> str:

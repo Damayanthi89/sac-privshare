@@ -55,14 +55,19 @@ class Config:
     RESEND_VERIFICATION_COOLDOWN = int(os.environ.get("RESEND_VERIFICATION_COOLDOWN", 60))
     RESEND_VERIFICATION_MAX_PER_HOUR = int(os.environ.get("RESEND_VERIFICATION_MAX_PER_HOUR", 5))
 
+    BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
+    BREVO_SENDER_EMAIL = os.environ.get("BREVO_SENDER_EMAIL", "").strip()
+    BREVO_SENDER_NAME = os.environ.get("BREVO_SENDER_NAME", "PrivShare AITAM").strip() or "PrivShare AITAM"
+
     MAIL_DEV_MODE = _env_bool("MAIL_DEV_MODE", True)
-    MAIL_SERVER = os.environ.get("MAIL_SERVER", "")
-    MAIL_PORT = int(os.environ.get("MAIL_PORT", 587))
+    SMTP_HOST = os.environ.get("SMTP_HOST", "").strip()
+    MAIL_SERVER = (os.environ.get("MAIL_SERVER") or SMTP_HOST or "").strip()
+    MAIL_PORT = int(os.environ.get("MAIL_PORT") or os.environ.get("SMTP_PORT") or 587)
     MAIL_USE_TLS = _env_bool("MAIL_USE_TLS", True)
     MAIL_USE_SSL = _env_bool("MAIL_USE_SSL", False)
-    MAIL_USERNAME = os.environ.get("MAIL_USERNAME", "")
-    MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD", "")
-    MAIL_DEFAULT_SENDER = os.environ.get("MAIL_DEFAULT_SENDER", "noreply@privshare.local")
+    MAIL_USERNAME = os.environ.get("MAIL_USERNAME") or os.environ.get("SMTP_USERNAME", "")
+    MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD") or os.environ.get("SMTP_PASSWORD", "")
+    MAIL_DEFAULT_SENDER = os.environ.get("MAIL_DEFAULT_SENDER") or BREVO_SENDER_EMAIL or "noreply@privshare.local"
     EMAIL_VERIFICATION_EXPIRY_SECONDS = int(
         os.environ.get("EMAIL_VERIFICATION_EXPIRY_SECONDS", 3600)
     )
